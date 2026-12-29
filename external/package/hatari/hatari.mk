@@ -14,7 +14,9 @@ HATARI_SUPPORTS_IN_SOURCE_BUILD = NO
 HATARI_EMUTOS = emutos-512k-1.4
 HATARI_EXTRA_DOWNLOADS = https://downloads.sourceforge.net/project/emutos/emutos/1.4/$(HATARI_EMUTOS).zip
 
+# Its internal libraries go into the program, only that one is installed
 HATARI_CONF_OPTS = \
+	-DBUILD_SHARED_LIBS=OFF \
 	-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
 	-DCMAKE_DISABLE_FIND_PACKAGE_X11=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_Readline=ON \

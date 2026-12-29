@@ -8,6 +8,9 @@ fpu true
 jit true
 jitfpu true
 jitcachesize 8192
+# Without these two, the JIT crashes while System 7.5 starts
+jitinline false
+jitlazyflush false
 extfs /data/mac/share
 ether slirp
 idlewait true

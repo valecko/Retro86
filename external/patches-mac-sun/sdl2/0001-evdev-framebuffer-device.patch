@@ -177,7 +177,7 @@ diff -ur a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
      }
  #endif
      device->CreateWindowFramebuffer = SDL_DUMMY_CreateWindowFramebuffer;
-@@ -133,10 +145,75 @@
+@@ -133,10 +145,81 @@
  void SDL_EVDEV_Init(void);
  void SDL_EVDEV_Poll(void);
  void SDL_EVDEV_Quit(void);
@@ -209,6 +209,12 @@ diff -ur a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
 +        const Uint32 now = SDL_GetTicks();
 +        --quit_presses;
 +        if (asked && now - asked < 10000) {
++            /* Gives the console its keyboard back; every user of evdev (video,
++               joystick) holds one reference */
++            int i;
++            for (i = 0; i < 8; ++i) {
++                SDL_EVDEV_Quit();
++            }
 +            /* SDL turns SIGTERM into another quit event */
 +            signal(SIGTERM, SIG_DFL);
 +            raise(SIGTERM);
@@ -253,7 +259,7 @@ diff -ur a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
  }
  #endif
  
-@@ -151,6 +228,11 @@
+@@ -151,6 +234,11 @@
      mode.h = 768;
      mode.refresh_rate = 60;
      mode.driverdata = NULL;
@@ -265,7 +271,7 @@ diff -ur a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
      if (SDL_AddBasicVideoDisplay(&mode) < 0) {
          return -1;
      }
-@@ -159,6 +241,11 @@
+@@ -159,6 +247,11 @@
  
  #ifdef SDL_INPUT_LINUXEV
      SDL_EVDEV_Init();
@@ -277,7 +283,7 @@ diff -ur a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
  #endif
  
      /* We're done! */
-@@ -169,6 +256,7 @@
+@@ -169,6 +262,7 @@
  {
  #ifdef SDL_INPUT_LINUXEV
      SDL_EVDEV_Quit();

@@ -21,7 +21,9 @@ simh_console() {
     clear
     echo "Ctrl+E = back to the simulator prompt (sim>), there: exit"
     echo
-    (cd "$1" && "$SIMH_BIN/$2")
+    # SIMH itself looks for the .ini next to its program, not in the directory
+    (cd "$1" && if [ -f "$2.ini" ]; then "$SIMH_BIN/$2" "$2.ini"
+                else "$SIMH_BIN/$2"; fi)
     rc=$?
     stty sane
     return $rc
@@ -45,12 +47,8 @@ simh_name() {
         vax780)   echo "DEC VAX-11/780" ;;
         nova)     echo "Data General Nova" ;;
         eclipse)  echo "Data General Eclipse" ;;
-        hp2100)   echo "HP 2100 / 21MX" ;;
-        ibm1130)  echo "IBM 1130" ;;
         i1401)    echo "IBM 1401" ;;
-        s3)       echo "IBM System/3" ;;
         altair)   echo "Altair 8800" ;;
-        altairz80) echo "Altair 8800 with Z80 (CP/M)" ;;
         *)        echo "$1" ;;
     esac
 }
@@ -75,12 +73,21 @@ run_hercules() {
     dir=$HERC/$1
     if ! pidof hercules >/dev/null; then
         cnf=$(first_file "$dir" 'hercules.cnf' '*.cnf' '*.conf') \
-            || cnf=$(first_file "$dir/conf" '*.cnf' '*.conf') || {
+            || cnf=$(first_file "$dir/conf" 'tk4-.cnf' '*.cnf' '*.conf') || {
             dialog --msgbox "$dir has no configuration file (*.cnf)." 7 64
             return 1; }
+        # TK4- needs the Hercules it brings along and a start script (see its
+        # file "mvs"): with ours, MVS stops during the start
         # shellcheck disable=SC2016
-        openvt -c 3 -- /bin/sh -c \
-            'cd "$1" && TERM=linux hercules -f "$2" 2>"$3"' sh "$dir" "$cnf" "$LOG"
+        openvt -c 3 -- /bin/sh -c '
+            cd "$1" || exit
+            own=$1/hercules/linux/64
+            if [ -f "$own/bin/hercules" ]; then
+                chmod +x "$own"/bin/*
+                export PATH="$own/bin:$PATH" LD_LIBRARY_PATH="$own/lib:$own/lib/hercules"
+                [ -f scripts/ipl.rc ] && export HERCULES_RC=scripts/ipl.rc
+            fi
+            TERM=linux exec hercules -f "$2" 2>"$3"' sh "$dir" "$cnf" "$LOG"
         echo "$1" >"$RETRO_RUN/hercules"
         sleep 2
         pidof hercules >/dev/null || {
@@ -110,7 +117,9 @@ run_hercules() {
 run_hatari() {
     mkdir -p "$ATARI/hd"
     set -- --configfile "$ATARI/hatari.cfg" --fullscreen --confirm-quit off
-    if [ ! -f "$ATARI/hatari.cfg" ]; then
+    # Hatari insists that the file exists; an empty one = nothing saved yet
+    [ -f "$ATARI/hatari.cfg" ] || : >"$ATARI/hatari.cfg"
+    if [ ! -s "$ATARI/hatari.cfg" ]; then
         tos=$(first_file "$ATARI" 'tos.img' '*.rom' 'tos*.img') \
             || tos=/usr/share/hatari/tos.img
         set -- "$@" --tos "$tos" --machine ste --memsize 4 --harddrive "$ATARI/hd"

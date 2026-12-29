@@ -55,6 +55,23 @@ first_boot() {
     echo "=== done ==="
 }
 
+# The image came with ROMs and disks (media/ in the project): the partition
+# has an ext4 already and is only grown. The label changes last, so that a
+# power cut in between just repeats this.
+first_boot_seeded() {
+    dev=$1
+    echo
+    echo "=== Retro86: first boot - growing the data partition ==="
+    grow_partition "$dev" || log "could not grow the partition"
+    e2fsck -f -y "$dev" >/dev/null 2>&1
+    if resize2fs "$dev" >/dev/null 2>&1; then
+        e2label "$dev" RETRO_DATA
+    else
+        log "could not grow the filesystem"
+    fi
+    echo "=== done ==="
+}
+
 check_and_mount() {
     dev=$1
     type=$(blkid -p -o value -s TYPE "$dev")
@@ -86,6 +103,8 @@ case "$1" in
             DEV=$(sibling_partition "$BOOTDEV" 2)
             if [ -n "$DEV" ] && [ -z "$(blkid -p -o value -s TYPE "$DEV")" ]; then
                 first_boot "$DEV"
+            elif [ -n "$DEV" ] && [ "$(blkid -p -o value -s LABEL "$DEV")" = RETRO_SEED ]; then
+                first_boot_seeded "$DEV"
             fi
         fi
         if [ -n "$DEV" ] && check_and_mount "$DEV"; then

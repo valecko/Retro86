@@ -123,7 +123,10 @@ DOSBox. Built for Core 2.
 | SheepShaver | `mac\sheepshaver\ROM`, disks and CDs | JIT; settings in `prefs` |
 | Sun SPARC | `sparc\<name>\*.iso` | SPARCstation 5 with a 1024x768 TCX; settings in `machine.conf` |
 
-- **ROMs and operating systems are not included.** The Mac emulators do not start without a ROM.
+- **ROMs and operating systems are not part of this repository.** The Mac emulators do not start
+  without a ROM. Copy them over the network, or put them into the image as described below.
+- Sun: the disk has SCSI ID 3 and the CD ID 6. With OpenBIOS the CDs of Solaris 2.6, SunOS 4.1.4 and
+  NetBSD/sparc boot; Solaris 2.2 does not.
 - *Sun SPARC: create a machine* asks for a name and a disk size (qcow2). QEMU has no sound for SPARC.
 - **Ctrl+Alt+Backspace** asks the emulator to quit, a second press within 10 seconds ends it.
 - Picture: SDL2 draws straight into `/dev/fb0` (its `evdev` driver, extended by
@@ -137,17 +140,26 @@ DOSBox. Built for Core 2.
 ```
 
 The 86Box image plus the emulators of the `mac-sun` image, Hatari, SIMH and Hercules. Kernel, CPU
-and Buildroot are the same as in `full`. The menu creates the directories; ROMs and disks go over Samba.
+and Buildroot are the same as in `full`, and both profiles share one build directory. ROMs and disks go over
+Samba or into `media/core2/` (see below).
 
 | Emulator | Computers | Data |
 |---|---|---|
-| Hatari 2.6.1 | Atari ST, STE, TT, Falcon | `atari\`: disks `*.st`, `*.msa`; optional TOS `tos.img` (default: the free EmuTOS); `hd\` = drive C:. F12 = settings |
-| SIMH 3.12 | PDP-1/7/8/10/11, VAX, Nova, HP 2100, IBM 1130/1401/System/3, Altair | `simh\<name>\<simulator>.ini`, e.g. `pdp11.ini` |
+| Hatari 2.6.1 | Atari ST, STE, TT, Falcon | `atari\`: disks `*.st`, `*.msa`; optional TOS `tos.img` (default: the free EmuTOS), others in `tos\` to choose with F12; `hd\` = drive C:. F12 = settings |
+| SIMH 3.12 | PDP-1/7/8/10/11, VAX, Nova, Eclipse, IBM 1401, Altair 8800 | `simh\<name>\<simulator>.ini`, e.g. `pdp11.ini` |
 | Hercules 3.13 | IBM System/370 and later | `hercules\<name>\` with `*.cnf` there or in `conf\` (TK4-) |
 
 - Hercules: the operator panel is on Ctrl+Alt+F3, a 3270 terminal (`c3270`) opens on the first console.
+  TK4- runs with the Hercules it brings along (`hercules/linux/64`), its scripts do not work with ours.
 - DOSBox draws through SDL2 straight into the framebuffer here. Over KMS/DRM with OpenGL computed by the
   CPU, as in `full`, the screen stays black on the OptiPlex 330. `VIDEO_OUT=drm` switches back.
+
+### ROMs and disks inside the image
+
+Everything in `media/<profile>/` (for example `media/mac-sun/mac/basilisk2/ROM`) is built into the
+image as the contents of `/data`. The data partition is then ext4 regardless of `DATA_FS`, and the
+first boot only grows it to the whole disk. `media/` is in `.gitignore`; do not publish images built
+with files you may not distribute.
 
 ## Test in QEMU
 

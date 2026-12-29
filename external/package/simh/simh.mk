@@ -10,7 +10,7 @@ SIMH_LICENSE = MIT-like
 SIMH_LICENSE_FILES = scp.c
 
 SIMH_SIMULATORS = pdp1 pdp7 pdp8 pdp10 pdp11 vax vax780 nova eclipse \
-	hp2100 ibm1130 i1401 s3 altair altairz80
+	i1401 altair
 
 # The makefile takes the compiler as GCC and looks for optional libraries of
 # the build machine: video and network are off, so none is used.

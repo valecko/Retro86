@@ -90,16 +90,19 @@ run_sparc() {
             | sed -n "s/^\([A-Z]*\)=\"\{0,1\}\([^\"']*\)\"\{0,1\}\$/\1='\2'/p" >"$RETRO_RUN/machine.conf"
         . "$RETRO_RUN/machine.conf"
     fi
+    # Disk = SCSI ID 3, CD = ID 6 with 512-byte blocks, as in a real Sun:
+    # the SunOS 4 installer finds them only there
     boot=c
     set -- -M "$MACHINE" -m "$MEM" -vga "$VIDEO" -g 1024x768x8 -nic user \
            -display sdl -full-screen
     if disk=$(first_file "$dir" '*.qcow2'); then
-        set -- "$@" -drive "file=$disk,format=qcow2,if=scsi,bus=0,unit=0"
+        set -- "$@" -drive "file=$disk,format=qcow2,if=scsi,bus=0,unit=3"
     elif disk=$(first_file "$dir" '*.img'); then
-        set -- "$@" -drive "file=$disk,format=raw,if=scsi,bus=0,unit=0"
+        set -- "$@" -drive "file=$disk,format=raw,if=scsi,bus=0,unit=3"
     fi
     if iso=$(first_file "$dir" '*.iso'); then
-        set -- "$@" -drive "file=$iso,format=raw,if=scsi,bus=0,unit=2,media=cdrom,readonly=on"
+        set -- "$@" -drive "file=$iso,format=raw,if=none,id=cd,readonly=on" \
+            -device scsi-cd,drive=cd,scsi-id=6,physical_block_size=512,logical_block_size=512
         dialog --defaultno --yesno "Boot from the CD image?\n${iso##*/}" 8 60 && boot=d
     fi
     # shellcheck disable=SC2086

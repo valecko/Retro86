@@ -65,9 +65,23 @@ cp "$CONF_DIR/grub.cfg"  "$BF/boot/grub/grub.cfg"
 sed 's/$/\r/' "$CONF_DIR/retro.conf"       > "$BF/retro.conf"
 cat "$BOARD_DIR/README-boot.txt" "$CONF_DIR/README-data.txt" | sed 's/$/\r/' > "$BF/README.txt"
 
-# --- 4) RETRO_DATA placeholder (formatted on first boot) ----------------------
+# --- 4) RETRO_DATA ------------------------------------------------------------
+# media/<profile>/ (ROMs, system disks; never in git) becomes the contents of
+# /data: an ext4 labelled RETRO_SEED that S20data grows on first boot. Without
+# it, an empty placeholder that is formatted on first boot.
+MEDIA=$BOARD_DIR/../../../media/${RETRO_PROFILE:-full}
 rm -f "$B/data.raw"
-truncate -s 16M "$B/data.raw"
+if [ -d "$MEDIA" ] && [ -n "$(ls -A "$MEDIA")" ]; then
+    [ -x "$TARGET_DIR/usr/sbin/resize2fs" ] || [ -x "$TARGET_DIR/sbin/resize2fs" ] || {
+        echo "media/: this profile needs BR2_PACKAGE_E2FSPROGS_RESIZE2FS" >&2; exit 1; }
+    mb=$(du -sm --apparent-size "$MEDIA" | cut -f1)
+    "$HOST_DIR/sbin/mkfs.ext4" -q -F -L RETRO_SEED -b 4096 -J size=64 \
+        -O ^metadata_csum_seed -E root_owner=0:0 -d "$MEDIA" \
+        "$B/data.raw" "$((mb + mb / 20 + 160))M"
+    echo ">>> RETRO_DATA contains media/${RETRO_PROFILE:-full} ($mb MB)"
+else
+    truncate -s 16M "$B/data.raw"
+fi
 
 # --- 5) Disk image ------------------------------------------------------------------
 GENIMAGE_TMP=$BUILD_DIR/genimage.tmp

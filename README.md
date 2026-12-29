@@ -223,3 +223,20 @@ external/                         BR2_EXTERNAL tree
 - **A PCIe graphics card in the OptiPlex:** add `NOUVEAU` (NVIDIA), or `R600`/`RADEONSI` + `MESA3D_LLVM`
   (AMD) to the defconfig.
 - **Checksums:** packages in `external/package` do not have `.hash` files yet. Buildroot only warns.
+
+## License
+
+Copyright (C) 2026 valecko
+
+The scripts, configuration and tools of this project are free software: you can redistribute them
+and/or modify them under the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 2 of the License, or (at your option) any later version. They come without
+any warranty. See [LICENSE](LICENSE). SPDX: `GPL-2.0-or-later`.
+
+- **Patches** (`external/patches*`, `external/package/*/*.patch`) are under the license of the software
+  they change.
+- **The software in the images** (Linux, 86Box, DOSBox and so on) keeps its own licenses. The
+  `legal-info` target (`.\build.ps1 legal-info`) collects them together with the sources.
+- **ROMs** are not part of this repository and are not covered by this license. The `full` image
+  downloads the 86Box ROM set during the build; it belongs to the original manufacturers, so do not
+  redistribute an image that contains it.

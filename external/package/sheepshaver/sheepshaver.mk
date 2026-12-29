@@ -20,6 +20,8 @@ SHEEPSHAVER_CONF_OPTS = \
 
 # configure runs small programs for these; the answers for Linux on x86-64
 SHEEPSHAVER_CONF_ENV = \
+	ac_cv_file__dev_ptmx=yes \
+	ac_cv_file__dev_ptc=no \
 	ac_cv_have_byte_bitfields=yes \
 	ac_cv_vm_protect_works=yes \
 	ac_cv_mmap_anon=yes \

@@ -18,7 +18,13 @@ on_fb() {
     rc=$?
     kbd_mode -u 2>/dev/null     # in case the program was killed
     mkdir -p /data/log
-    cp "$LOG" "/data/log/$name.log"
+    tail -c 100000 "$LOG" >"/data/log/$name.log"
+    # 143 = ended with Ctrl+Alt+Backspace
+    if { [ $rc -ne 0 ] && [ $rc -ne 143 ]; } || grep -q '^ERROR' "$LOG"; then
+        # sound warnings of a slow PC would hide the reason
+        grep -v '^ALSA lib' "$LOG" | tail -n 12 >"$RETRO_RUN/error"
+        dialog --title " $name ended with an error " --textbox "$RETRO_RUN/error" 18 76
+    fi
     return $rc
 }
 
@@ -39,7 +45,7 @@ need_rom() {
 # Basilisk II and SheepShaver share their settings format and options.
 #   run_macemu NAME PROGRAM DIRECTORY
 run_macemu() {
-    title=$1 prog=$2 dir=$MAC/$3
+    title=$1 prog=$2 id=$3 dir=$MAC/$3
     mkdir -p "$dir" "$MAC/share"
     # Default settings, copied once; the user's copy is then kept
     [ -f "$dir/prefs" ] || cp "/etc/retro/$3.prefs" "$dir/prefs"
@@ -61,7 +67,7 @@ run_macemu() {
             esac
         done
     fi
-    on_fb "$3" "$prog" "$@"
+    on_fb "$id" "$prog" "$@"
 }
 
 # Macintosh Plus: vMac.ROM, disks disk1.dsk, disk2.dsk ... are inserted at start

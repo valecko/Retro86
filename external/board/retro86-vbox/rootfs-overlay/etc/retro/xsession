@@ -1,0 +1,14 @@
+#!/bin/sh
+# X session started by retro-launcher: xsession [program args...]
+
+# Same resolution as the console: video=WxH in boot/grub/grub.cfg
+mode=$(sed -n 's/.*video=\([0-9]*x[0-9]*\).*/\1/p' /proc/cmdline)
+if [ -n "$mode" ]; then
+    for out in $(xrandr | sed -n 's/^\([^ ]*\) connected.*/\1/p'); do
+        xrandr --output "$out" --mode "$mode"
+    done
+fi
+xset -dpms s off
+xsetroot -solid '#30343c' -cursor_name left_ptr
+openbox &
+"$@"

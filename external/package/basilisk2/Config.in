@@ -1,0 +1,9 @@
+config BR2_PACKAGE_BASILISK2
+	bool "Basilisk II"
+	depends on BR2_x86_64
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_SDL2
+	help
+	  68k Macintosh emulator (System 7 to Mac OS 8.1), with JIT.
+
+	  https://github.com/kanjitalk755/macemu

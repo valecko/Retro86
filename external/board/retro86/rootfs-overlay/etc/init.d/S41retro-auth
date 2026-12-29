@@ -1,0 +1,13 @@
+#!/bin/sh
+# Sets the password from retro.conf for root and retro (console, SSH, FTP).
+# /etc lives in the RAM overlay, so this runs on every boot.
+. /etc/retro/lib.sh
+retro_load_conf
+
+case "$1" in
+    start)
+        pw=${PASSWORD:-retro}
+        printf 'root:%s\nretro:%s\n' "$pw" "$pw" | chpasswd >/dev/null 2>&1
+        ;;
+esac
+exit 0

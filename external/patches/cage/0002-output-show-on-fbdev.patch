@@ -1,0 +1,147 @@
+Show the output on a framebuffer device (CAGE_FBDEV)
+
+Keeps the mode of the kernel framebuffer console and needs no modeset. With the
+headless backend cage composites in memory and copies the damage to fbdev.
+
+--- a/output.c	2026-12-28 14:08:15.479757757 +0000
++++ b/output.c	2026-12-28 14:08:15.812361675 +0000
+@@ -14,6 +14,11 @@
+ #include <assert.h>
+ #include <stdio.h>
+ #include <stdlib.h>
++#include <string.h>
++#include <fcntl.h>
++#include <linux/fb.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
+ #include <unistd.h>
+ #include <wayland-server-core.h>
+ #include <wlr/backend.h>
+@@ -22,6 +27,8 @@
+ #if WLR_HAS_X11_BACKEND
+ #include <wlr/backend/x11.h>
+ #endif
++#include <wlr/backend/headless.h>
++#include <wlr/interfaces/wlr_buffer.h>
+ #include <wlr/render/swapchain.h>
+ #include <wlr/render/wlr_renderer.h>
+ #include <wlr/types/wlr_compositor.h>
+@@ -149,6 +156,85 @@
+ 	wlr_scene_output_send_frame_done(output->scene_output, &now);
+ }
+ 
++/* CAGE_FBDEV=/dev/fb0: show the (single) headless output on a framebuffer device.
++ * Needs WLR_BACKENDS=headless,libinput, WLR_RENDERER=pixman and
++ * WLR_NO_HARDWARE_CURSORS=1. */
++static struct {
++	bool tried;
++	uint8_t *data;
++	int width, height;
++	size_t stride;
++} fbdev;
++
++static bool
++fbdev_open(void)
++{
++	const char *path = getenv("CAGE_FBDEV");
++	if (fbdev.tried || !path || !*path) {
++		return fbdev.data != NULL;
++	}
++	fbdev.tried = true;
++
++	int fd = open(path, O_RDWR);
++	if (fd < 0) {
++		wlr_log_errno(WLR_ERROR, "Cannot open %s", path);
++		return false;
++	}
++
++	struct fb_var_screeninfo var;
++	struct fb_fix_screeninfo fix;
++	if (ioctl(fd, FBIOGET_VSCREENINFO, &var) < 0 || ioctl(fd, FBIOGET_FSCREENINFO, &fix) < 0) {
++		wlr_log_errno(WLR_ERROR, "Cannot query %s", path);
++	} else if (var.bits_per_pixel != 32 || var.red.offset != 16 || var.green.offset != 8 || var.blue.offset != 0) {
++		wlr_log(WLR_ERROR, "%s is not XRGB8888", path);
++	} else {
++		void *map = mmap(NULL, fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++		if (map == MAP_FAILED) {
++			wlr_log_errno(WLR_ERROR, "Cannot map %s", path);
++		} else {
++			fbdev.data = (uint8_t *)map + var.yoffset * (size_t)fix.line_length + var.xoffset * 4;
++			fbdev.width = var.xres;
++			fbdev.height = var.yres;
++			fbdev.stride = fix.line_length;
++			wlr_log(WLR_INFO, "Output on %s: %dx%d, stride %zu", path, fbdev.width, fbdev.height,
++				fbdev.stride);
++		}
++	}
++	close(fd);
++	return fbdev.data != NULL;
++}
++
++static void
++fbdev_present(const struct wlr_output_state *state)
++{
++	void *data;
++	uint32_t format;
++	size_t stride;
++	if (!wlr_buffer_begin_data_ptr_access(state->buffer, WLR_BUFFER_DATA_PTR_ACCESS_READ, &data, &format,
++					      &stride)) {
++		wlr_log(WLR_ERROR, "Output buffer is not CPU-accessible");
++		return;
++	}
++
++	pixman_region32_t region;
++	pixman_region32_init_rect(&region, 0, 0, state->buffer->width, state->buffer->height);
++	if (state->committed & WLR_OUTPUT_STATE_DAMAGE) {
++		pixman_region32_intersect(&region, &region, &state->damage);
++	}
++	pixman_region32_intersect_rect(&region, &region, 0, 0, fbdev.width, fbdev.height);
++
++	int n;
++	const pixman_box32_t *r = pixman_region32_rectangles(&region, &n);
++	for (; n > 0; n--, r++) {
++		for (int y = r->y1; y < r->y2; y++) {
++			memcpy(fbdev.data + y * fbdev.stride + r->x1 * 4, (uint8_t *)data + y * stride + r->x1 * 4,
++			       (r->x2 - r->x1) * 4);
++		}
++	}
++	pixman_region32_fini(&region);
++	wlr_buffer_end_data_ptr_access(state->buffer);
++}
++
+ static void
+ handle_output_commit(struct wl_listener *listener, void *data)
+ {
+@@ -159,6 +245,11 @@
+ 	 * - output layout change will also be called if needed to position the views
+ 	 * - always update output manager configuration even if the output is now disabled */
+ 
++	if (fbdev.data && (event->state->committed & WLR_OUTPUT_STATE_BUFFER) &&
++	    wlr_output_is_headless(output->wlr_output)) {
++		fbdev_present(event->state);
++	}
++
+ 	if (event->state->committed & OUTPUT_CONFIG_UPDATED) {
+ 		update_output_manager_config(output->server);
+ 	}
+@@ -319,6 +410,10 @@
+ 		}
+ 	}
+ 
++	if (wlr_output_is_headless(wlr_output) && fbdev_open()) {
++		wlr_output_state_set_custom_mode(&state, fbdev.width, fbdev.height, 0);
++	}
++
+ 	if (server->output_mode == CAGE_MULTI_OUTPUT_MODE_LAST && wl_list_length(&server->outputs) > 1) {
+ 		struct cg_output *next = wl_container_of(output->link.next, next, link);
+ 		output_disable(next);
+--- a/meson.build	2026-12-28 14:18:36.687827160 +0000
++++ b/meson.build	2026-12-28 14:18:36.688576984 +0000
+@@ -145,6 +145,7 @@
+     wlroots,
+     xkbcommon,
+     math,
++    dependency('pixman-1'),
+   ],
+   install: true,
+ )

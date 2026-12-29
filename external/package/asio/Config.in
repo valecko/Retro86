@@ -1,0 +1,8 @@
+config BR2_PACKAGE_ASIO
+	bool "asio"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  Standalone (non-Boost) Asio C++ networking library,
+	  header only. Needed to build DOSBox Staging.
+
+	  https://think-async.com/Asio/

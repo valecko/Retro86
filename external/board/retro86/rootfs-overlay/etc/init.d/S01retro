@@ -1,0 +1,11 @@
+#!/bin/sh
+# Loads the configuration and quiets the console.
+. /etc/retro/lib.sh
+
+case "$1" in
+    start)
+        dmesg -n 1
+        retro_load_conf
+        ;;
+esac
+exit 0

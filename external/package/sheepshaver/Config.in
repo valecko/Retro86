@@ -1,0 +1,9 @@
+config BR2_PACKAGE_SHEEPSHAVER
+	bool "SheepShaver"
+	depends on BR2_x86_64
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_SDL2
+	help
+	  PowerPC Macintosh emulator (Mac OS 7.5.2 to 9.0.4), with JIT.
+
+	  https://github.com/kanjitalk755/macemu

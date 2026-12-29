@@ -1,0 +1,225 @@
+#!/bin/sh
+# Retro86 launcher on tty1: autostart or menu.
+#  - 86Box (Qt6) runs inside the cage kiosk compositor (Wayland)
+#  - DOSBox Staging runs directly on KMS/DRM via SDL2
+# Menu text is ASCII only: the kernel console font has no accented glyphs.
+. /etc/retro/lib.sh
+retro_load_conf
+retro_env
+
+VMS=/data/86box/vms
+ROMS=/data/86box/roms
+DOS=/data/dosbox
+LOG=$RETRO_RUN/emulator.log
+
+# Debug boot (retro.debug): shell instead of the menu
+if [ -f /overlay/rw/debug ]; then
+    echo "Retro86 debug - 'retro-launcher' starts the menu, 'exit' restarts."
+    exec /bin/sh -l
+fi
+
+# Intel GMA 3100/3150 always uses its colour table, but i915 leaves the BIOS
+# one in it: 16 console colours, everything else white. Load a linear table.
+fix_colours() {
+    mkdir -p /data/log
+    retro-gamma -d >/data/log/gamma.log 2>&1
+}
+fix_colours
+
+# Runs a Qt application full screen in cage
+in_cage() {
+    export XDG_RUNTIME_DIR=/run/user/0
+    mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
+    export LIBSEAT_BACKEND=builtin
+    export QT_QPA_PLATFORM=wayland
+    export WLR_LIBINPUT_NO_DEVICES=1
+    # WLR_RENDERER=pixman in retro.conf = software rendering if GLES2 fails
+    [ -n "$WLR_RENDERER" ] && export WLR_RENDERER
+    # Default: composite in memory and copy to the framebuffer the menu uses.
+    if [ "${VIDEO_OUT:-fbdev}" = fbdev ] && [ -c /dev/fb0 ]; then
+        export CAGE_FBDEV=/dev/fb0 WLR_BACKENDS=headless,libinput
+        export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+    fi
+    # Same resolution as the console: video=WxH in boot/grub/grub.cfg
+    CAGE_MODE=$(sed -n 's/.*video=\([0-9]*x[0-9]*\).*/\1/p' /proc/cmdline)
+    [ -n "$CAGE_MODE" ] && export CAGE_MODE
+    clear
+    LC_ALL=en_US.UTF-8 cage -d -D -s -- "$@" >"$LOG" 2>&1
+    rc=$?
+    # Diagnostics, readable over Samba/FTP: \\<IP>\data\log
+    mkdir -p /data/log
+    cp "$LOG" /data/log/86box.log
+    { cat /proc/cmdline; dmesg | grep -iE 'drm|i915|radeon|nouveau|fbcon|mtrr|PAT'
+      for c in /sys/class/drm/card*-*; do
+          echo "$c: $(cat "$c/status")"; cat "$c/modes"
+      done; } >/data/log/graphics.log 2>&1
+    return $rc
+}
+
+run_86box_manager() {
+    in_cage 86Box -E "$VMS" -R "$ROMS"
+}
+
+run_86box() {
+    vm="$VMS/$1"
+    [ -d "$vm" ] || { dialog --msgbox "VM '$1' not found in $VMS" 6 60; return 1; }
+    in_cage 86Box -F -P "$vm" -R "$ROMS"
+}
+
+# DOSBox flavour: Staging (SDL2) or the original 0.74-3 (SDL 1.2, framebuffer)
+if [ -e /usr/lib/libSDL2-2.0.so.0 ]; then
+    DOSBOX_CONF=$XDG_CONFIG_HOME/dosbox/dosbox-staging.conf
+    DOSBOX_DEFAULTS=/etc/retro/dosbox-staging.conf
+    # Staging loads its primary config and then a dosbox.conf in the cwd
+    DOSBOX_GAME_CONF=
+else
+    DOSBOX_CONF=$HOME/.dosbox/dosbox-0.74-3.conf
+    DOSBOX_DEFAULTS=/etc/retro/dosbox-0.74-3.conf
+    # 0.74-3 would read a dosbox.conf in the cwd INSTEAD of the user config:
+    # -userconf loads ours first, -conf then layers the game's file on top
+    DOSBOX_GAME_CONF="-userconf -conf dosbox.conf"
+fi
+
+# Default DOSBox settings, copied once; the user's copy on /data is then kept
+dosbox_defaults() {
+    [ -f "$DOSBOX_CONF" ] && return
+    mkdir -p "${DOSBOX_CONF%/*}"
+    cp "$DOSBOX_DEFAULTS" "$DOSBOX_CONF"
+}
+
+run_dosbox() {
+    dosbox_defaults
+    # Without a game: DOSBox prompt, the whole /data/dosbox becomes C:
+    if [ -z "$1" ]; then
+        clear
+        mkdir -p "$DOS"
+        (cd "$DOS" && dosbox -fullscreen ${DOSBOX_GAME_CONF:+-userconf} "$DOS") >"$LOG" 2>&1
+        return
+    fi
+    dir="$DOS/$1"
+    [ -d "$dir" ] || { dialog --msgbox "Game '$1' not found in $DOS" 6 60; return 1; }
+    clear
+    # A dosbox.conf in the game directory is loaded automatically
+    # (mount and autoexec belong there). Without one, the directory becomes C:.
+    if [ -f "$dir/dosbox.conf" ]; then
+        # shellcheck disable=SC2086
+        (cd "$dir" && dosbox -fullscreen $DOSBOX_GAME_CONF) >"$LOG" 2>&1
+    else
+        (cd "$dir" && dosbox -fullscreen ${DOSBOX_GAME_CONF:+-userconf} "$dir") >"$LOG" 2>&1
+    fi
+}
+
+# Macintosh and Sun emulators (only in the images that have them)
+. /etc/retro/emulators.sh
+
+has() { command -v "$1" >/dev/null; }
+
+# Their directories exist from the first start, so ROMs can be copied in
+has BasiliskII && mkdir -p "$MAC/basilisk2" "$MAC/share"
+has SheepShaver && mkdir -p "$MAC/sheepshaver" "$MAC/share"
+has minivmac && mkdir -p "$MAC/minivmac"
+has qemu-system-sparc && mkdir -p "$SPARC"
+
+run_target() {
+    case "$1" in
+        86box*) command -v 86Box >/dev/null || {
+                    dialog --msgbox "This image has no 86Box." 6 50
+                    return 1; } ;;
+        dosbox*) has dosbox || {
+                    dialog --msgbox "This image has no DOSBox." 6 50
+                    return 1; } ;;
+    esac
+    case "$1" in
+        86box)    run_86box_manager ;;
+        86box:*)  run_86box "${1#86box:}" ;;
+        dosbox)   run_dosbox "" ;;
+        dosbox:*) run_dosbox "${1#dosbox:}" ;;
+        basilisk2)   has BasiliskII && run_macemu "Basilisk II" BasiliskII basilisk2 ;;
+        sheepshaver) has SheepShaver && run_macemu SheepShaver SheepShaver sheepshaver ;;
+        minivmac)    has minivmac && run_minivmac ;;
+        sparc:*)     has qemu-system-sparc && run_sparc "${1#sparc:}" ;;
+        *) return 1 ;;
+    esac
+    rc=$?
+    if [ "$ON_EXIT" = poweroff ]; then
+        poweroff
+        sleep 30
+    fi
+    return $rc
+}
+
+ip_address() {
+    ip -4 -o addr show scope global 2>/dev/null \
+        | sed -n 's/.* inet \([0-9.]*\).*/\1/p' | head -n 1
+}
+
+show_menu() {
+    set --
+    # The DOSBox-only image has no 86Box
+    if command -v 86Box >/dev/null; then
+        set -- "86box" "86Box   VM manager (create, configure, run)"
+        for d in "$VMS"/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            set -- "$@" "86box:$n" "86Box   $n"
+        done
+    fi
+    if has dosbox; then
+        set -- "$@" "dosbox" "DOSBox  prompt (C: = /data/dosbox)"
+        for d in "$DOS"/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            set -- "$@" "dosbox:$n" "DOSBox  $n"
+        done
+    fi
+    has minivmac && set -- "$@" "minivmac" "Mini vMac     Macintosh Plus"
+    has BasiliskII && set -- "$@" "basilisk2" "Basilisk II   Macintosh 68k, System 7 - Mac OS 8.1"
+    has SheepShaver && set -- "$@" "sheepshaver" "SheepShaver   Macintosh PowerPC, Mac OS 8.5 - 9.0.4"
+    if has qemu-system-sparc; then
+        for d in "$SPARC"/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            set -- "$@" "sparc:$n" "Sun SPARC     $n"
+        done
+        set -- "$@" "sparc-new" "Sun SPARC     create a machine"
+    fi
+    set -- "$@" "log"      "Last emulator log" \
+                "shell"    "Command line" \
+                "reboot"   "Restart" \
+                "poweroff" "Power off"
+
+    ip=$(ip_address)
+    if [ -n "$ip" ]; then
+        net="Network: \\\\$ip\\data (Samba), ftp://$ip  - user retro"
+    else
+        net="Network: not connected"
+    fi
+
+    dialog --no-cancel --no-collapse --title " Retro86 " \
+        --menu "$net\n\nChoose a machine or a game:" 0 70 0 "$@" 2>"$RETRO_RUN/choice"
+    choice=$(cat "$RETRO_RUN/choice")
+
+    case "$choice" in
+        86box|86box:*|dosbox|dosbox:*) run_target "$choice" ;;
+        minivmac|basilisk2|sheepshaver|sparc:*) run_target "$choice" ;;
+        sparc-new) new_sparc ;;
+        log)      [ -f "$LOG" ] && dialog --textbox "$LOG" 0 0 ;;
+        shell)    clear; echo "Back to the menu: exit"; /bin/sh -l ;;
+        reboot)   clear; reboot; sleep 30 ;;
+        poweroff) clear; poweroff; sleep 30 ;;
+    esac
+}
+
+# Autostart only once per boot (not after the emulator exits)
+if [ -n "$AUTOSTART" ] && [ ! -f "$RETRO_RUN/autostarted" ]; then
+    touch "$RETRO_RUN/autostarted"
+    clear
+    echo "Starting $AUTOSTART ... (any key = menu)"
+    if ! read -r -s -n 1 -t "${AUTOSTART_DELAY:-2}" _; then
+        run_target "$AUTOSTART"
+    fi
+fi
+
+while :; do
+    show_menu
+done

@@ -1,0 +1,15 @@
+# SheepShaver settings. ROM and disk images in this directory are found
+# automatically; with a "disk" or "cdrom" line here, only those are used.
+screen dga/1024/768
+ramsize 134217728
+jit true
+jit68k false
+gfxaccel true
+extfs /data/mac/share
+ether slirp
+idlewait true
+ignoresegv true
+ignoreillegal true
+nogui true
+sdlrender software
+scale_nearest true

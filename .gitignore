@@ -1,0 +1,23 @@
+# Build output
+/images/
+*.img
+*.img.gz
+*.img.xz
+/gamma-test/retro-gamma
+
+# Copyrighted ROMs and other downloads: never commit
+/archive/
+*.rom
+*.ROM
+
+# Logs copied from the machines
+/log-*/
+*.log
+
+# Keys and local settings
+*.pem
+*.key
+id_*
+authorized_keys
+.claude/
+.vscode/

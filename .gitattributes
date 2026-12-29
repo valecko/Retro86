@@ -1,0 +1,4 @@
+# The build runs in a Linux container on this very working tree:
+# CRLF would break the scripts, configs and patches.
+* text=auto eol=lf
+*.patch -text

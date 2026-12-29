@@ -1,0 +1,29 @@
+# On top of board/retro86/linux.fragment, for Linux 5.4 and VirtualBox 5.2 on
+# the OptiPlex 320 (Radeon Xpress 200, ATI south bridge) and 330 (Intel G31).
+
+# VirtualBox raw mode: no page table isolation, ordinary preemption
+# CONFIG_PAGE_TABLE_ISOLATION is not set
+# CONFIG_PREEMPT is not set
+CONFIG_PREEMPT_VOLUNTARY=y
+CONFIG_MODULES=y
+CONFIG_MODULE_UNLOAD=y
+
+# The new defaults use the emulated UMIP/LA57 paths; keep the kernel plain
+# CONFIG_X86_5LEVEL is not set
+# CONFIG_HYPERVISOR_GUEST is not set
+# CONFIG_KVM is not set
+
+# OptiPlex 320: Broadcom BCM4401 LAN, ATI SATA/IDE
+CONFIG_B44=m
+CONFIG_SATA_SIL=y
+CONFIG_PATA_ATIIXP=y
+CONFIG_ATA_GENERIC=y
+
+# Bridged and host-only networking
+CONFIG_TUN=m
+CONFIG_BRIDGE=m
+
+# Not in this kernel's console: keep a framebuffer before the GPU driver loads
+CONFIG_FB=y
+CONFIG_FB_VESA=y
+CONFIG_VGA_CONSOLE=y

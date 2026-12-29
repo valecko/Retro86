@@ -1,0 +1,36 @@
+From: retro86
+Subject: [PATCH] qt: define desktop GL constants missing from GLES headers
+
+With Qt built for OpenGL ES 2, GL_DRAW_BUFFER, GL_FRAMEBUFFER_SRGB, GL_BACK_LEFT/RIGHT and
+GL_UNSIGNED_INT_8_8_8_8_REV are not declared and qt_openglrenderer.cpp fails to compile.
+
+Upstream: not submitted
+Signed-off-by: retro86
+---
+diff --git a/src/qt/qt_openglrenderer.cpp b/src/qt/qt_openglrenderer.cpp
+--- a/src/qt/qt_openglrenderer.cpp	2026-12-17 19:39:55.929176305 +0000
++++ b/src/qt/qt_openglrenderer.cpp	2026-12-17 19:39:55.934262181 +0000
+@@ -61,6 +61,23 @@
+ #include <86box/config.h>
+ #include <86box/qt-glslp-parser.h>
+ 
++/* Not defined in the OpenGL ES headers (Qt built with opengl_es2). */
++#ifndef GL_DRAW_BUFFER
++#    define GL_DRAW_BUFFER 0x0C01
++#endif
++#ifndef GL_FRAMEBUFFER_SRGB
++#    define GL_FRAMEBUFFER_SRGB 0x8DB9
++#endif
++#ifndef GL_BACK_LEFT
++#    define GL_BACK_LEFT 0x0402
++#endif
++#ifndef GL_BACK_RIGHT
++#    define GL_BACK_RIGHT 0x0403
++#endif
++#ifndef GL_UNSIGNED_INT_8_8_8_8_REV
++#    define GL_UNSIGNED_INT_8_8_8_8_REV 0x8367
++#endif
++
+ char        gl3_shader_file[MAX_USER_SHADERS][512];
+ extern bool cpu_thread_running;
+ }

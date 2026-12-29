@@ -1,0 +1,106 @@
+#!/bin/sh
+# Mounts the data partition on /data.
+# First boot (like Batocera): partition 2 of the boot disk has no filesystem
+# yet -> grow it to the end of the disk and format it as DATA_FS.
+. /etc/retro/lib.sh
+retro_load_conf
+
+log() { echo "retro-data: $*"; }
+
+# Partition N of the disk that holds the given partition
+sibling_partition() {
+    part=${1##*/}
+    disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/$part")")")
+    for p in /sys/class/block/"$disk"/"$disk"*; do
+        [ "$(cat "$p/partition" 2>/dev/null)" = "$2" ] && { echo "/dev/${p##*/}"; return 0; }
+    done
+    return 1
+}
+
+grow_partition() {
+    dev=$1
+    part=${dev##*/}
+    sys=/sys/class/block/$part
+    num=$(cat "$sys/partition")
+    disk=$(basename "$(dirname "$(readlink -f "$sys")")")
+    disksize=$(cat "/sys/class/block/$disk/size")
+    start=$(cat "$sys/start")
+    size=$(cat "$sys/size")
+    newsize=$(( (disksize - start) / 2048 * 2048 ))
+    [ "$newsize" -gt $((size + 2048)) ] || return 0
+    log "growing /dev/$disk partition $num to $((newsize / 2048)) MiB"
+    echo "$start,$newsize" | sfdisk -q --no-reread --no-tell-kernel -N "$num" "/dev/$disk" \
+        && resizepart "/dev/$disk" "$num" "$newsize"
+}
+
+first_boot() {
+    dev=$1
+    fs=${DATA_FS:-ext4}
+    echo
+    echo "=== Retro86: first boot - preparing the data partition ($fs) ==="
+    grow_partition "$dev" || log "could not grow the partition, formatting it as it is"
+    case "$fs" in
+        btrfs)
+            mkfs.btrfs -q -f -L RETRO_DATA "$dev"
+            ptype=83 ;;
+        exfat)
+            mkfs.exfat -L RETRO_DATA "$dev" >/dev/null
+            ptype=7 ;;
+        *)
+            mkfs.ext4 -q -F -L RETRO_DATA -O ^metadata_csum_seed "$dev"
+            ptype=83 ;;
+    esac || { log "formatting failed"; return 1; }
+    # Partition type 0x07 makes Windows show an exFAT data partition
+    sfdisk -q --no-reread --no-tell-kernel --part-type "/dev/$disk" "$num" "$ptype" 2>/dev/null
+    echo "=== done ==="
+}
+
+check_and_mount() {
+    dev=$1
+    type=$(blkid -p -o value -s TYPE "$dev")
+    mkdir -p /data
+    case "$type" in
+        ext4)
+            # After a power cut: the journal is replayed, preen fixes the rest
+            e2fsck -p "$dev" >/dev/null 2>&1
+            [ $? -ge 4 ] && { log "repairing ext4"; e2fsck -y "$dev"; }
+            opts=${DATA_MOUNT_OPTS:-noatime,data=journal} ;;
+        btrfs)
+            # Copy-on-write: consistent after a power cut, no fsck needed
+            opts=${DATA_MOUNT_OPTS_BTRFS:-noatime,compress=zstd:1} ;;
+        exfat)
+            fsck.exfat -p "$dev" >/dev/null 2>&1 || { log "repairing exfat"; fsck.exfat -y "$dev"; }
+            opts=${DATA_MOUNT_OPTS_EXFAT:-noatime,iocharset=utf8,errors=remount-ro} ;;
+        *)
+            log "unknown filesystem '$type' on $dev"; return 1 ;;
+    esac
+    mount -t "$type" -o "$opts" "$dev" /data \
+        || mount -t "$type" "$dev" /data
+}
+
+case "$1" in
+    start)
+        DEV=$(retro_by_label RETRO_DATA)
+        if [ -z "$DEV" ]; then
+            BOOTDEV=$(awk '$2 == "/boot" { print $1 }' /proc/mounts)
+            DEV=$(sibling_partition "$BOOTDEV" 2)
+            if [ -n "$DEV" ] && [ -z "$(blkid -p -o value -s TYPE "$DEV")" ]; then
+                first_boot "$DEV"
+            fi
+        fi
+        if [ -n "$DEV" ] && check_and_mount "$DEV"; then
+            :
+        else
+            log "no data partition, /data stays in RAM only"
+            mkdir -p /data
+        fi
+        mkdir -p /data/86box/vms /data/86box/roms /data/dosbox \
+                 /data/config /data/share /data/home
+        [ -f /data/README.txt ] || tr -d '\r' < /boot/README.txt > /data/README.txt 2>/dev/null
+        ;;
+    stop)
+        sync
+        umount /data 2>/dev/null
+        ;;
+esac
+exit 0

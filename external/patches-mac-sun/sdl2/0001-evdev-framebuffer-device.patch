@@ -1,0 +1,271 @@
+Show the evdev video driver on a framebuffer device (SDL_FBDEV)
+
+SDL_VIDEODRIVER=evdev renders in memory only. With SDL_FBDEV=/dev/fb0 the
+focused window is copied to the console framebuffer: no OpenGL, no compositor.
+Also: input focus, relative mouse, Ctrl+Alt+Backspace to quit.
+
+diff -ur a/src/video/dummy/SDL_nullframebuffer.c b/src/video/dummy/SDL_nullframebuffer.c
+--- a/src/video/dummy/SDL_nullframebuffer.c
++++ b/src/video/dummy/SDL_nullframebuffer.c
+@@ -23,8 +23,108 @@
+ #ifdef SDL_VIDEO_DRIVER_DUMMY
+ 
+ #include "../SDL_sysvideo.h"
++#include "../../events/SDL_keyboard_c.h"
+ #include "SDL_nullframebuffer_c.h"
+ 
++#ifdef SDL_INPUT_LINUXEV
++#include <fcntl.h>
++#include <linux/fb.h>
++#include <sys/ioctl.h>
++#include <sys/mman.h>
++#include <unistd.h>
++
++/* SDL_VIDEODRIVER=evdev with SDL_FBDEV=/dev/fb0: show the focused window on a
++   Linux framebuffer device (XRGB8888 only) */
++static struct
++{
++    Uint8 *map;
++    size_t maplen;
++    Uint8 *pixels;
++    int w, h, pitch;
++} fbdev;
++
++int SDL_DUMMY_OpenFbdev(SDL_DisplayMode *mode)
++{
++    const char *path = SDL_getenv("SDL_FBDEV");
++    struct fb_var_screeninfo var;
++    struct fb_fix_screeninfo fix;
++    void *map;
++    int fd;
++
++    if (!path || !*path) {
++        return 0;
++    }
++    fd = open(path, O_RDWR);
++    if (fd < 0) {
++        return SDL_SetError("Cannot open %s", path);
++    }
++    if (ioctl(fd, FBIOGET_VSCREENINFO, &var) < 0 || ioctl(fd, FBIOGET_FSCREENINFO, &fix) < 0) {
++        close(fd);
++        return SDL_SetError("Cannot query %s", path);
++    }
++    if (var.bits_per_pixel != 32 || var.red.offset != 16 || var.green.offset != 8 || var.blue.offset != 0) {
++        close(fd);
++        return SDL_SetError("%s is not XRGB8888", path);
++    }
++    map = mmap(NULL, fix.smem_len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++    close(fd);
++    if (map == MAP_FAILED) {
++        return SDL_SetError("Cannot map %s", path);
++    }
++    fbdev.map = (Uint8 *)map;
++    fbdev.maplen = fix.smem_len;
++    fbdev.pixels = fbdev.map + (size_t)var.yoffset * fix.line_length + var.xoffset * 4;
++    fbdev.w = (int)var.xres;
++    fbdev.h = (int)var.yres;
++    fbdev.pitch = (int)fix.line_length;
++    mode->w = fbdev.w;
++    mode->h = fbdev.h;
++    return 0;
++}
++
++void SDL_DUMMY_CloseFbdev(void)
++{
++    if (fbdev.map) {
++        munmap(fbdev.map, fbdev.maplen);
++        SDL_zero(fbdev);
++    }
++}
++
++static void PresentFbdev(SDL_Window *window, SDL_Surface *surface, const SDL_Rect *rects, int numrects)
++{
++    const SDL_Window *focus = SDL_GetKeyboardFocus();
++    SDL_Rect screen, r;
++    int i, y;
++
++    if (!fbdev.map || (window->flags & SDL_WINDOW_HIDDEN) || (focus && focus != window)) {
++        return;
++    }
++    screen.x = 0;
++    screen.y = 0;
++    screen.w = fbdev.w;
++    screen.h = fbdev.h;
++    for (i = 0; i < numrects; ++i) {
++        r.x = 0;
++        r.y = 0;
++        r.w = surface->w;
++        r.h = surface->h;
++        if (!SDL_IntersectRect(&r, &rects[i], &r)) {
++            continue;
++        }
++        r.x += window->x;
++        r.y += window->y;
++        if (!SDL_IntersectRect(&r, &screen, &r)) {
++            continue;
++        }
++        for (y = r.y; y < r.y + r.h; ++y) {
++            SDL_memcpy(fbdev.pixels + (size_t)y * fbdev.pitch + r.x * 4,
++                       (Uint8 *)surface->pixels + (size_t)(y - window->y) * surface->pitch + (r.x - window->x) * 4,
++                       (size_t)r.w * 4);
++        }
++    }
++}
++#endif /* SDL_INPUT_LINUXEV */
++
+ #define DUMMY_SURFACE "_SDL_DummySurface"
+ 
+ int SDL_DUMMY_CreateWindowFramebuffer(_THIS, SDL_Window *window, Uint32 *format, void **pixels, int *pitch)
+@@ -61,6 +161,10 @@
+         return SDL_SetError("Couldn't find dummy surface for window");
+     }
+ 
++#ifdef SDL_INPUT_LINUXEV
++    PresentFbdev(window, surface, rects, numrects);
++#endif
++
+     /* Send the data to the display */
+     if (SDL_getenv("SDL_VIDEO_DUMMY_SAVE_FRAMES")) {
+         char file[128];
+diff -ur a/src/video/dummy/SDL_nullframebuffer_c.h b/src/video/dummy/SDL_nullframebuffer_c.h
+--- a/src/video/dummy/SDL_nullframebuffer_c.h
++++ b/src/video/dummy/SDL_nullframebuffer_c.h
+@@ -24,6 +24,10 @@
+ 
+ #include "../../SDL_internal.h"
+ 
++#ifdef SDL_INPUT_LINUXEV
++extern int SDL_DUMMY_OpenFbdev(SDL_DisplayMode *mode);
++extern void SDL_DUMMY_CloseFbdev(void);
++#endif
+ extern int SDL_DUMMY_CreateWindowFramebuffer(_THIS, SDL_Window *window, Uint32 *format, void **pixels, int *pitch);
+ extern int SDL_DUMMY_UpdateWindowFramebuffer(_THIS, SDL_Window *window, const SDL_Rect *rects, int numrects);
+ extern void SDL_DUMMY_DestroyWindowFramebuffer(_THIS, SDL_Window *window);
+diff -ur a/src/video/dummy/SDL_nullvideo.c b/src/video/dummy/SDL_nullvideo.c
+--- a/src/video/dummy/SDL_nullvideo.c
++++ b/src/video/dummy/SDL_nullvideo.c
+@@ -48,6 +48,12 @@
+ #include "SDL_nullframebuffer_c.h"
+ #include "SDL_hints.h"
+ 
++#ifdef SDL_INPUT_LINUXEV
++#include <signal.h>
++#include "../../events/SDL_keyboard_c.h"
++#include "../../events/SDL_mouse_c.h"
++#endif
++
+ #define DUMMYVID_DRIVER_NAME       "dummy"
+ #define DUMMYVID_DRIVER_EVDEV_NAME "evdev"
+ 
+@@ -58,6 +64,8 @@
+ #ifdef SDL_INPUT_LINUXEV
+ static int evdev = 0;
+ static void DUMMY_EVDEV_Poll(_THIS);
++static void DUMMY_EVDEV_ShowWindow(_THIS, SDL_Window *window);
++static void DUMMY_EVDEV_HideWindow(_THIS, SDL_Window *window);
+ #endif
+ 
+ /* DUMMY driver bootstrap functions */
+@@ -107,6 +115,8 @@
+ #ifdef SDL_INPUT_LINUXEV
+     if (evdev) {
+         device->PumpEvents = DUMMY_EVDEV_Poll;
++        device->ShowWindow = DUMMY_EVDEV_ShowWindow;
++        device->HideWindow = DUMMY_EVDEV_HideWindow;
+     }
+ #endif
+     device->CreateWindowFramebuffer = SDL_DUMMY_CreateWindowFramebuffer;
+@@ -135,8 +145,63 @@
+ void SDL_EVDEV_Quit(void);
+ static void DUMMY_EVDEV_Poll(_THIS)
+ {
++    static SDL_bool held = SDL_FALSE;
++    static Uint32 asked = 0;
++    const Uint8 *keys;
++    SDL_bool down;
++
+     (void)_this;
+     SDL_EVDEV_Poll();
++
++    /* There is no window manager to close a program with: Ctrl+Alt+Backspace
++       asks it to quit, a second press within 10 seconds ends it. */
++    keys = SDL_GetKeyboardState(NULL);
++    down = keys[SDL_SCANCODE_BACKSPACE] && (SDL_GetModState() & KMOD_CTRL) && (SDL_GetModState() & KMOD_ALT);
++    if (down && !held) {
++        const Uint32 now = SDL_GetTicks();
++        if (asked && now - asked < 10000) {
++            /* SDL turns SIGTERM into another quit event */
++            signal(SIGTERM, SIG_DFL);
++            raise(SIGTERM);
++        }
++        asked = now ? now : 1;
++        SDL_SendQuit();
++    }
++    held = down;
++}
++
++/* Input always goes to the window shown last */
++static void DUMMY_EVDEV_ShowWindow(_THIS, SDL_Window *window)
++{
++    (void)_this;
++    SDL_SetMouseFocus(window);
++    SDL_SetKeyboardFocus(window);
++}
++
++static void DUMMY_EVDEV_HideWindow(_THIS, SDL_Window *window)
++{
++    SDL_Window *w;
++
++    if (SDL_GetKeyboardFocus() != window) {
++        return;
++    }
++    for (w = _this->windows; w; w = w->next) {
++        if (w != window && !(w->flags & SDL_WINDOW_HIDDEN)) {
++            break;
++        }
++    }
++    SDL_SetMouseFocus(w);
++    SDL_SetKeyboardFocus(w);
++    if (w) {
++        SDL_SendWindowEvent(w, SDL_WINDOWEVENT_EXPOSED, 0, 0);
++    }
++}
++
++static int DUMMY_EVDEV_SetRelativeMouseMode(SDL_bool enabled)
++{
++    /* evdev already delivers relative motion */
++    (void)enabled;
++    return 0;
+ }
+ #endif
+ 
+@@ -151,6 +216,11 @@
+     mode.h = 768;
+     mode.refresh_rate = 60;
+     mode.driverdata = NULL;
++#ifdef SDL_INPUT_LINUXEV
++    if (evdev && SDL_DUMMY_OpenFbdev(&mode) < 0) {
++        return -1;
++    }
++#endif
+     if (SDL_AddBasicVideoDisplay(&mode) < 0) {
+         return -1;
+     }
+@@ -159,6 +229,9 @@
+ 
+ #ifdef SDL_INPUT_LINUXEV
+     SDL_EVDEV_Init();
++    if (evdev) {
++        SDL_GetMouse()->SetRelativeMouseMode = DUMMY_EVDEV_SetRelativeMouseMode;
++    }
+ #endif
+ 
+     /* We're done! */
+@@ -169,6 +242,7 @@
+ {
+ #ifdef SDL_INPUT_LINUXEV
+     SDL_EVDEV_Quit();
++    SDL_DUMMY_CloseFbdev();
+ #endif
+ }
+ 

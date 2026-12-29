@@ -1,0 +1,44 @@
+config BR2_PACKAGE_86BOX
+	bool "86box"
+	depends on BR2_x86_64 || BR2_aarch64 # dynarec
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	depends on BR2_PACKAGE_QT6
+	select BR2_PACKAGE_QT6BASE_GUI
+	select BR2_PACKAGE_QT6BASE_WIDGETS
+	select BR2_PACKAGE_QT6BASE_NETWORK
+	select BR2_PACKAGE_QT6BASE_OPENGL
+	select BR2_PACKAGE_HOST_QT6TOOLS
+	select BR2_PACKAGE_HOST_QT6TOOLS_LINGUIST_TOOLS
+	select BR2_PACKAGE_XORG7
+	select BR2_PACKAGE_XLIB_LIBX11
+	select BR2_PACKAGE_XLIB_LIBXI
+	select BR2_PACKAGE_LIBEVDEV
+	select BR2_PACKAGE_LIBXKBCOMMON
+	select BR2_PACKAGE_EXTRA_CMAKE_MODULES
+	select BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_FREETYPE
+	select BR2_PACKAGE_LIBPNG
+	select BR2_PACKAGE_SLIRP
+	select BR2_PACKAGE_LIBSNDFILE
+	select BR2_PACKAGE_OPENAL
+	help
+	  Emulator of x86-based machines (8088 to Pentium II era),
+	  with the full Qt6 user interface: VM manager, settings,
+	  menus. Runs on Wayland (cage).
+
+	  https://86box.net
+
+if BR2_PACKAGE_86BOX
+
+config BR2_PACKAGE_86BOX_FLUIDSYNTH
+	bool "FluidSynth MIDI"
+	default y
+	select BR2_PACKAGE_FLUIDSYNTH
+	help
+	  General MIDI synthesis via FluidSynth (needs a SoundFont).
+
+endif
+
+comment "86box needs Qt6"
+	depends on !BR2_PACKAGE_QT6

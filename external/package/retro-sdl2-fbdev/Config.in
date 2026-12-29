@@ -1,0 +1,6 @@
+config BR2_PACKAGE_RETRO_SDL2_FBDEV
+	bool "SDL2 on the framebuffer (evdev + /dev/fb0)"
+	select BR2_PACKAGE_SDL2
+	help
+	  Builds SDL2 with its "evdev" video driver. Together with
+	  patches-mac-sun/sdl2 it draws straight into /dev/fb0.

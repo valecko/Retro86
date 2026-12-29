@@ -1,0 +1,27 @@
+#!/bin/sh
+# Sound: chooses the card, restores the volume (state is kept on /data).
+. /etc/retro/lib.sh
+retro_load_conf
+
+STATE=/data/config/asound.state
+
+case "$1" in
+    start)
+        if [ -n "$AUDIO_CARD" ]; then
+            printf 'defaults.pcm.card %s\ndefaults.ctl.card %s\n' \
+                "$AUDIO_CARD" "$AUDIO_CARD" > /etc/asound.conf
+        fi
+        if [ -f "$STATE" ]; then
+            alsactl -f "$STATE" restore >/dev/null 2>&1
+        else
+            alsactl init >/dev/null 2>&1
+            for ctl in Master PCM Speaker Headphone; do
+                amixer -q sset "$ctl" "${AUDIO_VOLUME:-80%}" unmute 2>/dev/null
+            done
+        fi
+        ;;
+    stop)
+        [ -d /data/config ] && alsactl -f "$STATE" store >/dev/null 2>&1
+        ;;
+esac
+exit 0

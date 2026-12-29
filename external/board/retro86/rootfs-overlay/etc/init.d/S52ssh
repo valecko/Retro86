@@ -1,0 +1,27 @@
+#!/bin/sh
+# SSH server (Dropbear) - login root or retro / PASSWORD from retro.conf,
+# or a public key in /data/ssh/authorized_keys. The host key is kept on /data.
+. /etc/retro/lib.sh
+retro_load_conf
+
+DIR=/data/ssh
+KEY=$DIR/host_ed25519
+
+case "$1" in
+    start)
+        [ "${SSH:-yes}" = yes ] && [ "${NETWORK:-dhcp}" != off ] || exit 0
+        mkdir -p "$DIR"
+        chmod 700 "$DIR" 2>/dev/null
+        # A power cut during the first start can leave a damaged key
+        if ! dropbearkey -y -f "$KEY" >/dev/null 2>&1; then
+            rm -f "$KEY"
+            dropbearkey -t ed25519 -f "$KEY" >/dev/null 2>&1
+            sync
+        fi
+        dropbear -r "$KEY" -D "$DIR" -P /run/dropbear.pid
+        ;;
+    stop)
+        start-stop-daemon -K -p /run/dropbear.pid 2>/dev/null
+        ;;
+esac
+exit 0

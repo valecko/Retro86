@@ -1,0 +1,124 @@
+#!/bin/sh
+# Retro86 VirtualBox launcher on tty1: autostart or menu.
+# Menu text is ASCII only: the kernel console font has no accented glyphs.
+. /etc/retro/lib.sh
+retro_load_conf
+retro_env
+
+VB=/data/virtualbox
+VMS=$VB/vms
+LOG=$RETRO_RUN/virtualbox.log
+export VBOX_USER_HOME=$VB/config
+export LC_ALL=en_US.UTF-8
+
+# Debug boot (retro.debug): shell instead of the menu
+if [ -f /overlay/rw/debug ]; then
+    echo "Retro86 debug - 'retro-launcher' starts the menu, 'exit' restarts."
+    exec /bin/sh -l
+fi
+
+mkdir -p /data/log
+# Linear colour table for the Intel GMA 3100 (nothing to do on the Radeon)
+retro-gamma >/data/log/gamma.log 2>&1
+
+# First start: where new machines go, no update checks
+vbox_defaults() {
+    [ -f "$VBOX_USER_HOME/VirtualBox.xml" ] && return
+    echo "Preparing VirtualBox ..."
+    VBoxManage setproperty machinefolder "$VMS" >/dev/null 2>&1
+    VBoxManage setextradata global GUI/UpdateDate never >/dev/null 2>&1
+}
+
+# Machines copied in over the network: register them
+register_vms() {
+    for f in "$VMS"/*/*.vbox; do
+        [ -f "$f" ] || continue
+        grep -qF "src=\"$f\"" "$VBOX_USER_HOME/VirtualBox.xml" 2>/dev/null && continue
+        echo "Registering ${f##*/} ..."
+        VBoxManage registervm "$f" >>/data/log/register.log 2>&1
+    done
+}
+
+in_x() {
+    clear
+    xinit /etc/retro/xsession "$@" -- /usr/bin/Xorg :0 vt1 -keeptty -nolisten tcp >"$LOG" 2>&1
+    rc=$?
+    # Diagnostics, readable over Samba/FTP: \\<IP>\data\log
+    cp "$LOG" /data/log/virtualbox.log
+    cp /var/log/Xorg.0.log /data/log/ 2>/dev/null
+    dmesg | grep -iE 'drm|i915|radeon|vbox' >/data/log/graphics.log
+    return $rc
+}
+
+run_target() {
+    clear
+    vbox_defaults
+    register_vms
+    case "$1" in
+        vbox) in_x /opt/VirtualBox/VirtualBox ;;
+        vm:*)
+            name=${1#vm:}
+            [ -f "$VMS/$name/$name.vbox" ] || {
+                dialog --msgbox "Machine '$name' not found in $VMS" 6 60; return 1; }
+            in_x /opt/VirtualBox/VirtualBox --startvm "$name" --fullscreen ;;
+        *) return 1 ;;
+    esac
+    rc=$?
+    if [ "$ON_EXIT" = poweroff ]; then
+        poweroff
+        sleep 30
+    fi
+    return $rc
+}
+
+ip_address() {
+    ip -4 -o addr show scope global 2>/dev/null \
+        | sed -n 's/.* inet \([0-9.]*\).*/\1/p' | head -n 1
+}
+
+show_menu() {
+    set -- "vbox" "VirtualBox  manager (create, configure, run)"
+    for f in "$VMS"/*/*.vbox; do
+        [ -f "$f" ] || continue
+        n=${f##*/}; n=${n%.vbox}
+        [ -f "$VMS/$n/$n.vbox" ] && set -- "$@" "vm:$n" "VirtualBox  $n"
+    done
+    set -- "$@" "log"      "Last VirtualBox log" \
+                "shell"    "Command line" \
+                "reboot"   "Restart" \
+                "poweroff" "Power off"
+
+    ip=$(ip_address)
+    if [ -n "$ip" ]; then
+        net="Network: \\\\$ip\\data (Samba), ftp://$ip, ssh  - user retro"
+    else
+        net="Network: not connected"
+    fi
+    [ -c /dev/vboxdrv ] || net="$net\nWARNING: the VirtualBox driver is not loaded"
+
+    dialog --no-cancel --no-collapse --title " Retro86 VirtualBox " \
+        --menu "$net\n\nChoose a machine:" 0 72 0 "$@" 2>"$RETRO_RUN/choice"
+    choice=$(cat "$RETRO_RUN/choice")
+
+    case "$choice" in
+        vbox|vm:*) run_target "$choice" ;;
+        log)      [ -f "$LOG" ] && dialog --textbox "$LOG" 0 0 ;;
+        shell)    clear; echo "Back to the menu: exit"; /bin/sh -l ;;
+        reboot)   clear; reboot; sleep 30 ;;
+        poweroff) clear; poweroff; sleep 30 ;;
+    esac
+}
+
+# Autostart only once per boot (not after VirtualBox exits)
+if [ -n "$AUTOSTART" ] && [ ! -f "$RETRO_RUN/autostarted" ]; then
+    touch "$RETRO_RUN/autostarted"
+    clear
+    echo "Starting $AUTOSTART ... (any key = menu)"
+    if ! read -r -s -n 1 -t "${AUTOSTART_DELAY:-2}" _; then
+        run_target "$AUTOSTART"
+    fi
+fi
+
+while :; do
+    show_menu
+done

@@ -1,0 +1,8 @@
+config BR2_PACKAGE_KSMBD
+	bool "ksmbd (kernel module)"
+	depends on BR2_LINUX_KERNEL
+	help
+	  In-kernel SMB server as an external module, for kernels
+	  before 5.15 that do not include it.
+
+	  https://github.com/cifsd-team/ksmbd

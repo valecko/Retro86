@@ -1,0 +1,17 @@
+# Basilisk II settings. ROM and disk images in this directory are found
+# automatically; with a "disk" or "cdrom" line here, only those are used.
+screen dga/1024/768
+ramsize 67108864
+modelid 14
+cpu 4
+fpu true
+jit true
+jitfpu true
+jitcachesize 8192
+extfs /data/mac/share
+ether slirp
+idlewait true
+ignoresegv true
+nogui true
+sdlrender software
+scale_nearest true

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Samba share \\retro86\data -> /data (ksmbd = SMB server in the kernel).
+# Windows 10/11 blocks guest access by default, so it needs a user: retro.
+. /etc/retro/lib.sh
+retro_load_conf
+
+case "$1" in
+    start)
+        [ "${SMB:-yes}" = yes ] && [ "${NETWORK:-dhcp}" != off ] || exit 0
+        modprobe ksmbd 2>/dev/null
+        rm -f /etc/ksmbd/ksmbdpwd.db
+        ksmbd.adduser -a retro -p "${PASSWORD:-retro}" >/dev/null 2>&1 \
+            || ksmbd.adduser add -p "${PASSWORD:-retro}" retro >/dev/null 2>&1
+        ksmbd.mountd
+        ;;
+    stop)
+        ksmbd.control -s 2>/dev/null
+        ;;
+esac
+exit 0

@@ -1,0 +1,5 @@
+config BR2_PACKAGE_RETRO_GAMMA
+	bool "retro-gamma"
+	help
+	  Loads a linear colour table into the Intel graphics
+	  (wrong shades on GMA 3100/3150 without it).

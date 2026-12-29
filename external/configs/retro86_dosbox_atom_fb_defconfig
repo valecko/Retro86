@@ -1,0 +1,97 @@
+# Retro86 DOSBox (framebuffer) - original DOSBox 0.74-3 on SDL 1.2 fbcon
+# Target: Zotac ZBOX SD-ID12 = Atom D525 (Pineview, 1.8 GHz, 2C/4T, 64-bit),
+# NM10 chipset, GMA 3150 graphics. Built with: .\build.ps1 -Profile dosbox-atom-fb
+# No Mesa, no OpenGL: DOSBox draws into /dev/fb0 (i915 KMS fbdev emulation)
+# and scales the picture in software (output=overlay).
+# Shares the board files (rootfs-overlay, GRUB, image layout) with the 86Box
+# image; the launcher hides 86Box when it is not installed.
+
+# ---- Architecture / toolchain ---------------------------------------------
+# bonnell = the first Atom core (Silverthorne/Diamondville/Pineview): SSSE3,
+# MOVBE, no SSE4. The Bootlin x86-64 toolchain is a generic x86-64 one.
+BR2_x86_64=y
+BR2_x86_bonnell=y
+BR2_TOOLCHAIN_EXTERNAL=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_X86_64_GLIBC_STABLE=y
+
+# ---- Build ------------------------------------------------------------------
+BR2_DL_DIR="/work/dl"
+BR2_CCACHE=y
+BR2_CCACHE_DIR="/work/ccache"
+BR2_OPTIMIZE_2=y
+
+# ---- System -----------------------------------------------------------------
+BR2_TARGET_GENERIC_HOSTNAME="retro86"
+BR2_TARGET_GENERIC_ISSUE="Retro86 DOSBox"
+BR2_TARGET_GENERIC_ROOT_PASSWD="retro"
+BR2_INIT_BUSYBOX=y
+BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_EUDEV=y
+# BR2_TARGET_GENERIC_GETTY is not set
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/rootfs-overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/post-build.sh"
+BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/post-image.sh"
+
+# ---- Kernel -------------------------------------------------------------------
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_USE_ARCH_DEFAULT_CONFIG=y
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/linux.fragment"
+BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
+BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
+
+# GMA 3150 needs no firmware. ZBOX LAN = Realtek RTL8111 (r8169) or Atheros (atl1c/alx);
+# r8169 loads rtl_nic firmware for some chip revisions.
+BR2_PACKAGE_LINUX_FIRMWARE=y
+BR2_PACKAGE_LINUX_FIRMWARE_RTL_8169=y
+
+# ---- Graphics: SDL 1.2 on the framebuffer -------------------------------------
+BR2_PACKAGE_SDL=y
+BR2_PACKAGE_SDL_FBCON=y
+
+# ---- Sound ----------------------------------------------------------------------
+BR2_PACKAGE_ALSA_LIB=y
+BR2_PACKAGE_ALSA_UTILS=y
+BR2_PACKAGE_ALSA_UTILS_ALSACTL=y
+BR2_PACKAGE_ALSA_UTILS_ALSAMIXER=y
+BR2_PACKAGE_ALSA_UTILS_AMIXER=y
+BR2_PACKAGE_ALSA_UTILS_APLAY=y
+
+# ---- Emulator -------------------------------------------------------------------
+BR2_PACKAGE_DOSBOX=y
+
+# ---- Tools (launcher, data partition) ------------------------------------------
+BR2_PACKAGE_RETRO_GAMMA=y
+BR2_PACKAGE_DIALOG=y
+BR2_PACKAGE_UTIL_LINUX=y
+BR2_PACKAGE_UTIL_LINUX_BINARIES=y
+BR2_PACKAGE_UTIL_LINUX_PARTX=y
+BR2_PACKAGE_E2FSPROGS=y
+BR2_PACKAGE_BTRFS_PROGS=y
+BR2_PACKAGE_EXFATPROGS=y
+
+# ---- Network: DHCP (busybox udhcpc), Samba (ksmbd in the kernel), FTP (busybox)
+BR2_PACKAGE_KSMBD_TOOLS=y
+BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_DROPBEAR_DISABLE_REVERSEDNS=y
+BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/busybox.fragment"
+
+# ---- Root filesystem: squashfs (read-only, mounted from a file on RETRO_BOOT) --
+BR2_TARGET_ROOTFS_SQUASHFS=y
+BR2_TARGET_ROOTFS_SQUASHFS4_ZSTD=y
+# BR2_TARGET_ROOTFS_TAR is not set
+
+# ---- Bootloader: GRUB for both BIOS and UEFI ------------------------------------
+# The ZBOX SD-ID12 boots with legacy BIOS; UEFI is kept so one stick boots anywhere.
+BR2_TARGET_GRUB2=y
+BR2_TARGET_GRUB2_I386_PC=y
+BR2_TARGET_GRUB2_X86_64_EFI=y
+BR2_TARGET_GRUB2_BOOT_PARTITION="hd0,msdos1"
+BR2_TARGET_GRUB2_BUILTIN_MODULES_PC="boot linux fat part_msdos part_gpt normal biosdisk search search_label configfile test echo"
+BR2_TARGET_GRUB2_BUILTIN_MODULES_EFI="boot linux fat part_msdos part_gpt normal efi_gop search search_label configfile test echo"
+BR2_TARGET_GRUB2_BUILTIN_CONFIG_PC="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/grub-embed.cfg"
+BR2_TARGET_GRUB2_BUILTIN_CONFIG_EFI="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/grub-embed.cfg"
+
+# ---- Host tools for building the image -------------------------------------------
+BR2_PACKAGE_HOST_GENIMAGE=y
+BR2_PACKAGE_HOST_DOSFSTOOLS=y
+BR2_PACKAGE_HOST_MTOOLS=y

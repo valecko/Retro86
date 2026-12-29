@@ -1,0 +1,24 @@
+From: retro86
+Subject: [PATCH] fluidsynth: build with FluidSynth older than 2.5
+
+fluid_synth_set_portamento_time_mode() appeared in FluidSynth 2.5; skip it
+with older versions (Buildroot ships 2.4.x).
+
+Upstream: not submitted
+Signed-off-by: retro86
+---
+diff --git a/src/midi/fluidsynth.cpp b/src/midi/fluidsynth.cpp
+--- a/src/midi/fluidsynth.cpp	2026-12-17 20:12:04.454906741 +0000
++++ b/src/midi/fluidsynth.cpp	2026-12-17 20:12:04.758702309 +0000
+@@ -722,8 +722,11 @@
+ 	// portamento time is 7 bits wide, using only CC5, and the concave curve
+ 	// ranges from 0s to 480s. The curve was reverse engineered from a
+ 	// Roland SC-55 v1.21 hardware unit.
++#if FLUIDSYNTH_VERSION_MAJOR > 2 || \
++        (FLUIDSYNTH_VERSION_MAJOR == 2 && FLUIDSYNTH_VERSION_MINOR >= 5)
+ 	fluid_synth_set_portamento_time_mode(fluid_synth.get(),
+ 	                                     FLUID_PORTAMENTO_TIME_MODE_XG_GS);
++#endif
+ 
+ 	SetChorus();
+ 	SetReverb();

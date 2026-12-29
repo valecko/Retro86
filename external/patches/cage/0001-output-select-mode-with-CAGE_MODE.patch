@@ -1,0 +1,58 @@
+Select the output mode with CAGE_MODE=WIDTHxHEIGHT
+
+cage always uses the preferred (native) mode of the display. Retro86 wants
+the old 4:3 modes, which are also much cheaper to composite in software.
+
+--- a/output.c	2026-12-28 13:26:09.043182957 +0000
++++ b/output.c	2026-12-28 13:26:10.382951956 +0000
+@@ -12,6 +12,7 @@
+ #include "config.h"
+ 
+ #include <assert.h>
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <unistd.h>
+ #include <wayland-server-core.h>
+@@ -231,6 +232,30 @@
+ 	output_destroy(output);
+ }
+ 
++/* CAGE_MODE=WIDTHxHEIGHT: use that mode (refresh nearest to 60 Hz) instead of
++ * the preferred one of the display. */
++static struct wlr_output_mode *
++output_requested_mode(struct wlr_output *wlr_output)
++{
++	const char *env = getenv("CAGE_MODE");
++	int width, height;
++	if (!env || sscanf(env, "%dx%d", &width, &height) != 2) {
++		return NULL;
++	}
++
++	struct wlr_output_mode *mode, *best = NULL;
++	wl_list_for_each (mode, &wlr_output->modes, link) {
++		if (mode->width == width && mode->height == height &&
++		    (!best || abs(mode->refresh - 60000) < abs(best->refresh - 60000))) {
++			best = mode;
++		}
++	}
++	if (!best) {
++		wlr_log(WLR_ERROR, "Output %s has no mode %s", wlr_output->name, env);
++	}
++	return best;
++}
++
+ void
+ handle_new_output(struct wl_listener *listener, void *data)
+ {
+@@ -272,7 +297,10 @@
+ 	struct wlr_output_state state = {0};
+ 	wlr_output_state_set_enabled(&state, true);
+ 	if (!wl_list_empty(&wlr_output->modes)) {
+-		struct wlr_output_mode *preferred_mode = wlr_output_preferred_mode(wlr_output);
++		struct wlr_output_mode *preferred_mode = output_requested_mode(wlr_output);
++		if (!preferred_mode) {
++			preferred_mode = wlr_output_preferred_mode(wlr_output);
++		}
+ 		if (preferred_mode) {
+ 			wlr_output_state_set_mode(&state, preferred_mode);
+ 		}

@@ -1,0 +1,27 @@
+config BR2_PACKAGE_VIRTUALBOX_BIN
+	bool "virtualbox-bin"
+	depends on BR2_x86_64
+	depends on BR2_LINUX_KERNEL
+	depends on BR2_TOOLCHAIN_USES_GLIBC
+	depends on BR2_PACKAGE_XORG7
+	depends on BR2_PACKAGE_HAS_LIBGL
+	select BR2_PACKAGE_FONTCONFIG
+	select BR2_PACKAGE_FREETYPE
+	select BR2_PACKAGE_LIBGLIB2
+	select BR2_PACKAGE_LIBXCB
+	select BR2_PACKAGE_LIBXCRYPT
+	select BR2_PACKAGE_XLIB_LIBICE
+	select BR2_PACKAGE_XLIB_LIBSM
+	select BR2_PACKAGE_XLIB_LIBX11
+	select BR2_PACKAGE_XLIB_LIBXCURSOR
+	select BR2_PACKAGE_XLIB_LIBXEXT
+	select BR2_PACKAGE_XLIB_LIBXINERAMA
+	select BR2_PACKAGE_XLIB_LIBXMU
+	select BR2_PACKAGE_XLIB_LIBXRENDER
+	select BR2_PACKAGE_XLIB_LIBXT
+	select BR2_PACKAGE_ZLIB
+	help
+	  Oracle VM VirtualBox 5.2, the last series that runs 32-bit
+	  guests without VT-x/AMD-V (raw mode). Official Linux binaries,
+	  the host kernel modules are built from the source they ship.
+	  Works with kernels up to about 5.7.

@@ -1,0 +1,8 @@
+config BR2_PACKAGE_EXTRA_CMAKE_MODULES
+	bool "extra-cmake-modules"
+	help
+	  KDE Extra CMake Modules (CMake files only, installed to
+	  staging). 86Box needs them for its Wayland mouse capture
+	  (relative pointer / pointer constraints).
+
+	  https://invent.kde.org/frameworks/extra-cmake-modules

@@ -1,0 +1,12 @@
+config BR2_PACKAGE_86BOX_ROMS
+	bool "86box-roms"
+	depends on BR2_PACKAGE_86BOX
+	help
+	  The 86Box ROM set (BIOS and video/option ROMs), installed to
+	  /usr/share/86Box/roms, a directory 86Box searches by itself.
+	  Extra or newer ROMs can still go to /data/86box/roms.
+
+	  The ROMs are firmware of the original manufacturers, as
+	  collected and published by the 86Box project.
+
+	  https://github.com/86Box/roms

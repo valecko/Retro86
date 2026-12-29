@@ -1,0 +1,39 @@
+From: retro86
+Subject: [PATCH] qt: include QVulkanWindow only when Qt has Vulkan
+
+Qt built with FEATURE_vulkan=OFF does not install the QVulkanWindow header,
+but the Vulkan renderer headers include it before checking QT_CONFIG(vulkan).
+
+Upstream: not submitted
+Signed-off-by: retro86
+---
+diff --git a/src/qt/qt_vulkanrenderer.hpp b/src/qt/qt_vulkanrenderer.hpp
+--- a/src/qt/qt_vulkanrenderer.hpp	2026-12-17 19:37:36.116151642 +0000
++++ b/src/qt/qt_vulkanrenderer.hpp	2026-12-17 19:37:36.123441129 +0000
+@@ -34,7 +34,10 @@
+ #ifndef VULKANRENDERER_HPP
+ #    define VULKANRENDERER_HPP
+ 
+-#    include <QVulkanWindow>
++#    include <QtGui/qtguiglobal.h>
++#    if QT_CONFIG(vulkan)
++#        include <QVulkanWindow>
++#    endif
+ #    include <QImage>
+ 
+ #    if QT_CONFIG(vulkan)
+diff --git a/src/qt/qt_vulkanwindowrenderer.hpp b/src/qt/qt_vulkanwindowrenderer.hpp
+--- a/src/qt/qt_vulkanwindowrenderer.hpp	2026-12-17 19:37:36.105739090 +0000
++++ b/src/qt/qt_vulkanwindowrenderer.hpp	2026-12-17 19:37:36.120898294 +0000
+@@ -1,7 +1,10 @@
+ #ifndef VULKANWINDOWRENDERER_HPP
+ #define VULKANWINDOWRENDERER_HPP
+ 
+-#include <QVulkanWindow>
++#include <QtGui/qtguiglobal.h>
++#if QT_CONFIG(vulkan)
++#    include <QVulkanWindow>
++#endif
+ 
+ #if QT_CONFIG(vulkan)
+ #    include "qt_renderercommon.hpp"

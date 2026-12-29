@@ -1,0 +1,7 @@
+config BR2_PACKAGE_LIBMT32EMU
+	bool "libmt32emu"
+	depends on BR2_INSTALL_LIBSTDCPP
+	help
+	  Roland MT-32 / CM-32L emulation library from the Munt project.
+
+	  https://github.com/munt/munt

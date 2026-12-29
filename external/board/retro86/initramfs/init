@@ -1,0 +1,84 @@
+#!/bin/sh
+# Retro86 initramfs: finds RETRO_BOOT, mounts rootfs.squashfs read-only,
+# puts a RAM overlay (tmpfs) on top and switches into it. Nothing is ever
+# written to the boot medium, so the system survives a power cut.
+
+PATH=/bin:/sbin
+export PATH
+
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+
+SQUASH=/boot/rootfs.squashfs
+TORAM=0
+DEBUG=0
+for arg in $(cat /proc/cmdline); do
+    case "$arg" in
+        retro.squashfs=*) SQUASH=${arg#retro.squashfs=} ;;
+        retro.toram)      TORAM=1 ;;
+        retro.debug)      DEBUG=1 ;;
+    esac
+done
+
+rescue() {
+    echo
+    echo "Retro86 initramfs: $*"
+    echo "Starting an emergency shell (exit = try again)."
+    sh
+}
+
+# Device with the given filesystem label (busybox has no findfs)
+by_label() {
+    blkid | sed -n "s/^\([^:]*\):.* LABEL=\"$1\".*/\1/p" | head -n 1
+}
+
+# USB disks take a moment to appear - wait up to 15 s
+i=0
+while :; do
+    BOOTDEV=$(by_label RETRO_BOOT)
+    [ -n "$BOOTDEV" ] && break
+    i=$((i + 1))
+    if [ $i -ge 150 ]; then
+        rescue "partition RETRO_BOOT not found"
+        i=0
+    fi
+    usleep 100000
+done
+[ $DEBUG = 1 ] && echo "RETRO_BOOT = $BOOTDEV"
+
+mount -t vfat -o ro,noatime,shortname=mixed "$BOOTDEV" /mnt/boot \
+    || rescue "cannot mount $BOOTDEV"
+
+IMG=/mnt/boot$SQUASH
+[ -f "$IMG" ] || rescue "$SQUASH not found on RETRO_BOOT"
+
+mount -t tmpfs -o mode=0755 tmpfs /mnt/rw
+mkdir -p /mnt/rw/upper /mnt/rw/work
+
+if [ $TORAM = 1 ]; then
+    echo "Copying the system into RAM..."
+    cp "$IMG" /mnt/rw/rootfs.squashfs || rescue "not enough RAM for retro.toram"
+    IMG=/mnt/rw/rootfs.squashfs
+fi
+
+mount -t squashfs -o ro,loop "$IMG" /mnt/lower \
+    || rescue "cannot mount $IMG"
+
+mount -t overlay overlay \
+    -o lowerdir=/mnt/lower,upperdir=/mnt/rw/upper,workdir=/mnt/rw/work \
+    /newroot || rescue "cannot assemble the overlay"
+
+# Keep the mounts visible in the final system (/boot = RETRO_BOOT read-only)
+mkdir -p /newroot/boot /newroot/overlay/lower /newroot/overlay/rw
+mount --move /mnt/boot  /newroot/boot
+mount --move /mnt/lower /newroot/overlay/lower
+mount --move /mnt/rw    /newroot/overlay/rw
+
+[ $DEBUG = 1 ] && touch /newroot/overlay/rw/debug
+
+umount /proc
+umount /sys
+mount --move /dev /newroot/dev
+
+exec switch_root /newroot /sbin/init

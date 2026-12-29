@@ -1,0 +1,57 @@
+From: retro86
+Subject: [PATCH] cmake: do not link libGL and allow plain zlib
+
+- OpenGL functions are loaded at runtime through glad (SDL_GL_GetProcAddress),
+  so linking OpenGL::GL is not needed; it fails on GLES-only systems without
+  libGL. (OPT_OPENGL=OFF does not build: the GUI code always includes glad.)
+- zmbv requires the native zlib-ng API (zlib-ng.pc); use the zlib API so it
+  also works with zlib or zlib-ng in compat mode. C_SYSTEM_ZLIB_NG is a
+  #cmakedefine01, so it must be tested with #if, not #if defined().
+
+Upstream: not submitted
+Signed-off-by: retro86
+---
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt	2026-12-17 19:56:21.504214732 +0000
++++ b/CMakeLists.txt	2026-12-17 19:56:21.540965109 +0000
+@@ -461,7 +461,6 @@
+ find_package(SDL2_image CONFIG REQUIRED)
+ find_package(iir REQUIRED)
+ find_package(PNG REQUIRED)
+-find_package(OpenGL REQUIRED)
+ find_package(MT32Emu REQUIRED)
+ find_package(FluidSynth REQUIRED CONFIG)
+ if (C_ALSA)
+diff --git a/src/gui/CMakeLists.txt b/src/gui/CMakeLists.txt
+--- a/src/gui/CMakeLists.txt	2026-12-17 19:56:21.515221884 +0000
++++ b/src/gui/CMakeLists.txt	2026-12-17 19:56:21.544933544 +0000
+@@ -17,5 +17,4 @@
+ )
+ 
+ target_link_libraries(libdosboxcommon PRIVATE
+-  OpenGL::GL
+   $<IF:$<BOOL:${C_OPENGL}>,libglad,>)
+diff --git a/src/libs/zmbv/CMakeLists.txt b/src/libs/zmbv/CMakeLists.txt
+--- a/src/libs/zmbv/CMakeLists.txt	2026-12-17 19:56:21.525866415 +0000
++++ b/src/libs/zmbv/CMakeLists.txt	2026-12-17 19:56:21.548329045 +0000
+@@ -1,6 +1,6 @@
+ add_library(zmbv STATIC zmbv.cpp)
+ 
+-pkg_check_modules(ZLIB_NG REQUIRED IMPORTED_TARGET zlib-ng)
++pkg_check_modules(ZLIB REQUIRED IMPORTED_TARGET zlib)
+ 
+ target_include_directories(zmbv PUBLIC ..)
+-target_link_libraries(zmbv PRIVATE PkgConfig::ZLIB_NG)
++target_link_libraries(zmbv PRIVATE PkgConfig::ZLIB)
+diff --git a/src/libs/zmbv/zmbv.h b/src/libs/zmbv/zmbv.h
+--- a/src/libs/zmbv/zmbv.h	2026-12-17 19:56:21.536492744 +0000
++++ b/src/libs/zmbv/zmbv.h	2026-12-17 19:56:21.551396027 +0000
+@@ -9,7 +9,7 @@
+ 
+ #include "dosbox_config.h"
+ 
+-#if defined(C_SYSTEM_ZLIB_NG)
++#if C_SYSTEM_ZLIB_NG
+ #include <zlib-ng.h>
+ #define deflateInit2 zng_deflateInit2
+ #define deflateReset zng_deflateReset

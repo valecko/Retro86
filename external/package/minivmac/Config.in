@@ -1,0 +1,8 @@
+config BR2_PACKAGE_MINIVMAC
+	bool "Mini vMac"
+	depends on BR2_x86_64
+	select BR2_PACKAGE_SDL2
+	help
+	  Early Macintosh emulator, built as a Macintosh Plus.
+
+	  https://github.com/minivmac/minivmac

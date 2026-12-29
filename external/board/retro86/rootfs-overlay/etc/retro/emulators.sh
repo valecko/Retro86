@@ -1,0 +1,117 @@
+# Macintosh and Sun emulators for retro-launcher (sourced). Each one is used
+# only when its program is in the image (images\retro86-mac-sun.img).
+
+MAC=/data/mac
+SPARC=/data/sparc
+
+# Runs an SDL2 program straight on the console framebuffer, without a
+# compositor (SDL "evdev" driver + SDL_FBDEV, patches-mac-sun/sdl2).
+# Log: \\<IP>\data\log\<name>.log
+on_fb() {
+    name=$1; shift
+    clear
+    (
+        export SDL_VIDEODRIVER=evdev SDL_FBDEV=/dev/fb0
+        export SDL_RENDER_DRIVER=software SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0
+        exec "$@"
+    ) >"$LOG" 2>&1
+    rc=$?
+    kbd_mode -u 2>/dev/null     # in case the program was killed
+    mkdir -p /data/log
+    cp "$LOG" "/data/log/$name.log"
+    return $rc
+}
+
+# First file in directory $1 matching one of the other arguments (any case)
+first_file() {
+    dir=$1; shift
+    for pat in "$@"; do
+        f=$(find "$dir" -maxdepth 1 -type f -iname "$pat" 2>/dev/null | sort | head -n 1)
+        [ -n "$f" ] && { echo "$f"; return 0; }
+    done
+    return 1
+}
+
+need_rom() {
+    dialog --msgbox "$1 needs a ROM image from a Macintosh.\n\nCopy it over the network as\n$2" 10 66
+}
+
+# Basilisk II and SheepShaver share their settings format and options.
+#   run_macemu NAME PROGRAM DIRECTORY
+run_macemu() {
+    title=$1 prog=$2 dir=$MAC/$3
+    mkdir -p "$dir" "$MAC/share"
+    # Default settings, copied once; the user's copy is then kept
+    [ -f "$dir/prefs" ] || cp "/etc/retro/$3.prefs" "$dir/prefs"
+    rom=$(first_file "$dir" 'ROM' '*.rom' '*rom*') || {
+        need_rom "$title" "$dir/ROM"; return 1; }
+    set -- --config "$dir/prefs" --rom "$rom"
+    # Disk images in the directory, unless the settings name their own
+    if ! grep -qE '^(disk|cdrom) ' "$dir/prefs"; then
+        if ! first_file "$dir" '*.dsk' '*.img' '*.hfv' '*.hda' '*.image' >/dev/null; then
+            dialog --yesno "There is no disk image in\n$dir\n\nCreate an empty 500 MB disk (hd.hfv)?" 9 60 \
+                && truncate -s 500M "$dir/hd.hfv"
+        fi
+        for f in "$dir"/*; do
+            case "$f" in
+                *.[dD][sS][kK]|*.[iI][mM][gG]|*.[hH][fF][vV]|*.[hH][dD][aA]|*.[iI][mM][aA][gG][eE])
+                    set -- "$@" --disk "$f" ;;
+                *.[iI][sS][oO]|*.[tT][oO][aA][sS][tT]|*.[cC][dD][rR])
+                    set -- "$@" --cdrom "$f" ;;
+            esac
+        done
+    fi
+    on_fb "$3" "$prog" "$@"
+}
+
+# Macintosh Plus: vMac.ROM, disks disk1.dsk, disk2.dsk ... are inserted at start
+run_minivmac() {
+    dir=$MAC/minivmac
+    mkdir -p "$dir"
+    rom=$(first_file "$dir" 'vMac.ROM' '*.rom' 'ROM') || {
+        need_rom "Mini vMac" "$dir/vMac.ROM (Macintosh Plus, 128 KB)"; return 1; }
+    on_fb minivmac minivmac -r "$rom" -d "$dir"
+}
+
+# SPARC machine: /data/sparc/<name>/ with disk.qcow2 (or *.img), an optional
+# CD image *.iso and optional settings in machine.conf
+run_sparc() {
+    dir=$SPARC/$1
+    [ -d "$dir" ] || { dialog --msgbox "Machine '$1' not found in $SPARC" 6 60; return 1; }
+    MACHINE=SS-5 MEM=128 VIDEO=tcx ARGS=
+    if [ -f "$dir/machine.conf" ]; then
+        tr -d '\r' <"$dir/machine.conf" | grep -E '^(MACHINE|MEM|VIDEO|ARGS)=[^`$;|&<>()]*$' \
+            | sed -n "s/^\([A-Z]*\)=\"\{0,1\}\([^\"']*\)\"\{0,1\}\$/\1='\2'/p" >"$RETRO_RUN/machine.conf"
+        . "$RETRO_RUN/machine.conf"
+    fi
+    boot=c
+    set -- -M "$MACHINE" -m "$MEM" -vga "$VIDEO" -g 1024x768x8 -nic user \
+           -display sdl -full-screen
+    if disk=$(first_file "$dir" '*.qcow2'); then
+        set -- "$@" -drive "file=$disk,format=qcow2,if=scsi,bus=0,unit=0"
+    elif disk=$(first_file "$dir" '*.img'); then
+        set -- "$@" -drive "file=$disk,format=raw,if=scsi,bus=0,unit=0"
+    fi
+    if iso=$(first_file "$dir" '*.iso'); then
+        set -- "$@" -drive "file=$iso,format=raw,if=scsi,bus=0,unit=2,media=cdrom,readonly=on"
+        dialog --defaultno --yesno "Boot from the CD image?\n${iso##*/}" 8 60 && boot=d
+    fi
+    # shellcheck disable=SC2086
+    on_fb sparc qemu-system-sparc "$@" -boot "$boot" $ARGS
+}
+
+# Asks for a name and a disk size and creates the machine's directory
+new_sparc() {
+    dialog --inputbox "Name of the new SPARC machine\n(letters, digits, - and _):" 10 50 2>"$RETRO_RUN/name" || return 0
+    name=$(cat "$RETRO_RUN/name")
+    case "$name" in ''|-*|*[!A-Za-z0-9_-]*) dialog --msgbox "Not a valid name." 6 40; return 1 ;; esac
+    [ -e "$SPARC/$name" ] && { dialog --msgbox "'$name' already exists." 6 40; return 1; }
+    dialog --inputbox "Disk size in MB\n(SunOS 4 and old Solaris: at most 2000):" 10 50 2000 2>"$RETRO_RUN/size" || return 0
+    size=$(cat "$RETRO_RUN/size")
+    case "$size" in ''|*[!0-9]*) dialog --msgbox "Not a valid size." 6 40; return 1 ;; esac
+    mkdir -p "$SPARC/$name"
+    qemu-img create -q -f qcow2 "$SPARC/$name/disk.qcow2" "${size}M" >"$LOG" 2>&1 || {
+        dialog --textbox "$LOG" 0 0; return 1; }
+    sed "s/@NAME@/$name/" /etc/retro/sparc-machine.conf >"$SPARC/$name/machine.conf"
+    dialog --msgbox "Created $SPARC/$name\n\nCopy an installation CD image (*.iso) into it over the network and start the machine from the menu." 10 66
+}

@@ -1,0 +1,25 @@
+#!/bin/sh
+# Network: DHCP in the background, so boot does not wait for a cable or a lease.
+. /etc/retro/lib.sh
+retro_load_conf
+
+case "$1" in
+    start)
+        ip link set lo up
+        [ "${NETWORK:-dhcp}" = off ] && exit 0
+        # Wait briefly for udev to load the NIC driver
+        i=0
+        while [ ! -e /sys/class/net/eth0 ] && [ $i -lt 20 ]; do usleep 100000; i=$((i + 1)); done
+        for ifc in /sys/class/net/*; do
+            ifc=${ifc##*/}
+            case "$ifc" in lo|sit*|tun*) continue ;; esac
+            ip link set "$ifc" up
+            udhcpc -i "$ifc" -b -S -x hostname:"$(hostname)" \
+                -p "/run/udhcpc.$ifc.pid" >/dev/null 2>&1
+        done
+        ;;
+    stop)
+        for f in /run/udhcpc.*.pid; do [ -f "$f" ] && kill "$(cat "$f")" 2>/dev/null; done
+        ;;
+esac
+exit 0

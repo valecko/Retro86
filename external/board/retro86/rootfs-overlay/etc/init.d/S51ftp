@@ -1,0 +1,16 @@
+#!/bin/sh
+# FTP server (busybox ftpd) - login retro / PASSWORD from retro.conf, root = /data
+. /etc/retro/lib.sh
+retro_load_conf
+
+case "$1" in
+    start)
+        [ "${FTP:-yes}" = yes ] && [ "${NETWORK:-dhcp}" != off ] || exit 0
+        start-stop-daemon -S -b -m -p /run/ftpd.pid -x /usr/bin/tcpsvd -- \
+            -E 0.0.0.0 21 ftpd -w /data
+        ;;
+    stop)
+        start-stop-daemon -K -p /run/ftpd.pid 2>/dev/null
+        ;;
+esac
+exit 0

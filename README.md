@@ -130,6 +130,25 @@ DOSBox. Built for Core 2.
   `external/patches-mac-sun/sdl2`). Only this image uses that patch directory; DOSBox Staging in
   `retro86.img` keeps the unmodified SDL2.
 
+### Everything for Core 2
+
+```powershell
+.\build.ps1 -Profile core2    # -> images\retro86-core2.img
+```
+
+The 86Box image plus the emulators of the `mac-sun` image, Hatari, SIMH and Hercules. Kernel, CPU
+and Buildroot are the same as in `full`. The menu creates the directories; ROMs and disks go over Samba.
+
+| Emulator | Computers | Data |
+|---|---|---|
+| Hatari 2.6.1 | Atari ST, STE, TT, Falcon | `atari\`: disks `*.st`, `*.msa`; optional TOS `tos.img` (default: the free EmuTOS); `hd\` = drive C:. F12 = settings |
+| SIMH 3.12 | PDP-1/7/8/10/11, VAX, Nova, HP 2100, IBM 1130/1401/System/3, Altair | `simh\<name>\<simulator>.ini`, e.g. `pdp11.ini` |
+| Hercules 3.13 | IBM System/370 and later | `hercules\<name>\` with `*.cnf` there or in `conf\` (TK4-) |
+
+- Hercules: the operator panel is on Ctrl+Alt+F3, a 3270 terminal (`c3270`) opens on the first console.
+- DOSBox draws through SDL2 straight into the framebuffer here. Over KMS/DRM with OpenGL computed by the
+  CPU, as in `full`, the screen stays black on the OptiPlex 330. `VIDEO_OUT=drm` switches back.
+
 ## Test in QEMU
 
 ```powershell

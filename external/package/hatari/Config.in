@@ -1,0 +1,11 @@
+config BR2_PACKAGE_HATARI
+	bool "hatari"
+	depends on BR2_INSTALL_LIBSTDCPP
+	select BR2_PACKAGE_SDL2
+	select BR2_PACKAGE_ZLIB
+	select BR2_PACKAGE_LIBPNG
+	help
+	  Atari ST, STE, TT and Falcon emulator, with the free EmuTOS
+	  as the operating system (/usr/share/hatari/tos.img).
+
+	  https://www.hatari-emu.org/

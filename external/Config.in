@@ -14,4 +14,8 @@ menu "Retro86 packages"
 	source "$BR2_EXTERNAL_RETRO86_PATH/package/retro-sdl2-fbdev/Config.in"
 	source "$BR2_EXTERNAL_RETRO86_PATH/package/sheepshaver/Config.in"
 	source "$BR2_EXTERNAL_RETRO86_PATH/package/virtualbox-bin/Config.in"
+	source "$BR2_EXTERNAL_RETRO86_PATH/package/c3270/Config.in"
+	source "$BR2_EXTERNAL_RETRO86_PATH/package/hatari/Config.in"
+	source "$BR2_EXTERNAL_RETRO86_PATH/package/hercules/Config.in"
+	source "$BR2_EXTERNAL_RETRO86_PATH/package/simh/Config.in"
 endmenu

@@ -1,0 +1,10 @@
+config BR2_PACKAGE_SIMH
+	bool "simh"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	help
+	  Simulators of historic computers: DEC PDP-1/7/8/10/11 and
+	  VAX, Data General Nova and Eclipse, HP 2100, IBM 1130, 1401
+	  and System/3, Altair. Text only, no network, no video.
+	  Installed in /usr/lib/simh.
+
+	  https://opensimh.org/

@@ -1,0 +1,10 @@
+config BR2_PACKAGE_HERCULES
+	bool "hercules"
+	depends on BR2_TOOLCHAIN_HAS_THREADS
+	select BR2_PACKAGE_ZLIB
+	help
+	  IBM System/370, ESA/390 and z/Architecture emulator. Terminals
+	  connect over the network (tn3270, port 3270), or on the
+	  machine itself with c3270.
+
+	  http://www.hercules-390.org/

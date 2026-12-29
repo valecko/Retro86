@@ -1,0 +1,7 @@
+config BR2_PACKAGE_C3270
+	bool "c3270"
+	select BR2_PACKAGE_NCURSES
+	help
+	  IBM 3270 terminal for a text console, for Hercules.
+
+	  https://x3270.miraheze.org/

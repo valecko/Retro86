@@ -1,7 +1,8 @@
 #!/bin/sh
 # Retro86 launcher on tty1: autostart or menu.
 #  - 86Box (Qt6) runs inside the cage kiosk compositor (Wayland)
-#  - DOSBox Staging runs directly on KMS/DRM via SDL2
+#  - DOSBox Staging runs via SDL2: on the framebuffer if this SDL2 can do it
+#    (patches-mac-sun/sdl2), otherwise directly on KMS/DRM
 # Menu text is ASCII only: the kernel console font has no accented glyphs.
 . /etc/retro/lib.sh
 retro_load_conf
@@ -87,8 +88,24 @@ dosbox_defaults() {
     cp "$DOSBOX_DEFAULTS" "$DOSBOX_CONF"
 }
 
+# SDL2 that draws into /dev/fb0: no OpenGL, which gives a black screen on the
+# Intel GMA when it has to be computed by the CPU
+dosbox_video() {
+    [ "${VIDEO_OUT:-fbdev}" = fbdev ] && [ -c /dev/fb0 ] || return
+    grep -q SDL_FBDEV /usr/lib/libSDL2-2.0.so.0 2>/dev/null || return
+    export SDL_VIDEODRIVER=evdev SDL_FBDEV=/dev/fb0 SDL_RENDER_DRIVER=software
+}
+
 run_dosbox() {
     dosbox_defaults
+    (dosbox_video; start_dosbox "$1")
+    rc=$?
+    mkdir -p /data/log
+    tail -c 100000 "$LOG" >/data/log/dosbox.log
+    return $rc
+}
+
+start_dosbox() {
     # Without a game: DOSBox prompt, the whole /data/dosbox becomes C:
     if [ -z "$1" ]; then
         clear
@@ -111,6 +128,8 @@ run_dosbox() {
 
 # Macintosh and Sun emulators (only in the images that have them)
 . /etc/retro/emulators.sh
+# Minicomputers, mainframes, Atari
+. /etc/retro/computers.sh
 
 has() { command -v "$1" >/dev/null; }
 
@@ -119,6 +138,9 @@ has BasiliskII && mkdir -p "$MAC/basilisk2" "$MAC/share"
 has SheepShaver && mkdir -p "$MAC/sheepshaver" "$MAC/share"
 has minivmac && mkdir -p "$MAC/minivmac"
 has qemu-system-sparc && mkdir -p "$SPARC"
+has hatari && mkdir -p "$ATARI/hd"
+has hercules && mkdir -p "$HERC"
+[ -d "$SIMH_BIN" ] && mkdir -p "$SIMH"
 
 run_target() {
     case "$1" in
@@ -138,6 +160,9 @@ run_target() {
         sheepshaver) has SheepShaver && run_macemu SheepShaver SheepShaver sheepshaver ;;
         minivmac)    has minivmac && run_minivmac ;;
         sparc:*)     has qemu-system-sparc && run_sparc "${1#sparc:}" ;;
+        atari)       has hatari && run_hatari ;;
+        simh:*)      [ -d "$SIMH_BIN" ] && run_simh "${1#simh:}" ;;
+        hercules:*)  has hercules && run_hercules "${1#hercules:}" ;;
         *) return 1 ;;
     esac
     rc=$?
@@ -183,6 +208,23 @@ show_menu() {
         done
         set -- "$@" "sparc-new" "Sun SPARC     create a machine"
     fi
+    has hatari && set -- "$@" "atari" "Hatari        Atari ST, STE, TT, Falcon"
+    if [ -d "$SIMH_BIN" ]; then
+        for d in "$SIMH"/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            set -- "$@" "simh:$n" "SIMH          $n"
+        done
+        set -- "$@" "simh-prompt" "SIMH          PDP-11, VAX and others (prompt)"
+    fi
+    if has hercules; then
+        for d in "$HERC"/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d")
+            set -- "$@" "hercules:$n" "Hercules      $n"
+        done
+        set -- "$@" "hercules-help" "Hercules      IBM System/370, how to add a system"
+    fi
     set -- "$@" "log"      "Last emulator log" \
                 "shell"    "Command line" \
                 "reboot"   "Restart" \
@@ -203,6 +245,9 @@ show_menu() {
         86box|86box:*|dosbox|dosbox:*) run_target "$choice" ;;
         minivmac|basilisk2|sheepshaver|sparc:*) run_target "$choice" ;;
         sparc-new) new_sparc ;;
+        atari|simh:*|hercules:*) run_target "$choice" ;;
+        simh-prompt) simh_prompt ;;
+        hercules-help) dialog --msgbox "Copy a system, e.g. TK4- (MVS 3.8j), over the network to\n$HERC/<name>/\n\nIt needs a configuration file *.cnf there or in conf/." 10 64 ;;
         log)      [ -f "$LOG" ] && dialog --textbox "$LOG" 0 0 ;;
         shell)    clear; echo "Back to the menu: exit"; /bin/sh -l ;;
         reboot)   clear; reboot; sleep 30 ;;

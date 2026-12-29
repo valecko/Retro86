@@ -1,0 +1,159 @@
+# Retro86 for Core 2 - 86Box, DOSBox and the emulators of other old computers
+# Built with: .\build.ps1 -Profile core2
+# = retro86_x86_64_defconfig + the emulators of retro86_mac_sun_defconfig
+#   + Hatari, SIMH, Hercules
+
+# ---- Architecture / toolchain ---------------------------------------------
+# Target: Dell OptiPlex 330/360/780 (Core 2 / Pentium Dual-Core, no SSE4.2).
+# x86-64-v2 would NOT run on them (Core 2 has no POPCNT/SSE4.2), hence core2.
+BR2_x86_64=y
+BR2_x86_core2=y
+BR2_TOOLCHAIN_EXTERNAL=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
+BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_X86_64_GLIBC_STABLE=y
+
+# ---- Build ------------------------------------------------------------------
+BR2_DL_DIR="/work/dl"
+BR2_CCACHE=y
+BR2_CCACHE_DIR="/work/ccache"
+BR2_OPTIMIZE_2=y
+# Patches for Buildroot's own packages (cage: CAGE_MODE)
+BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_RETRO86_PATH)/patches $(BR2_EXTERNAL_RETRO86_PATH)/patches-mac-sun"
+
+# ---- System -----------------------------------------------------------------
+BR2_TARGET_GENERIC_HOSTNAME="retro86"
+BR2_TARGET_GENERIC_ISSUE="Retro86"
+BR2_TARGET_GENERIC_ROOT_PASSWD="retro"
+BR2_INIT_BUSYBOX=y
+# Qt needs a UTF-8 locale
+BR2_GENERATE_LOCALE="en_US.UTF-8"
+BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_EUDEV=y
+# The getty and the launcher are in our own /etc/inittab (rootfs-overlay)
+# BR2_TARGET_GENERIC_GETTY is not set
+BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/rootfs-overlay"
+BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/post-build.sh"
+BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/post-image.sh"
+
+# ---- Kernel -------------------------------------------------------------------
+BR2_LINUX_KERNEL=y
+BR2_LINUX_KERNEL_USE_ARCH_DEFAULT_CONFIG=y
+BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/linux.fragment"
+BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
+BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
+
+# Graphics firmware: the Intel GMA 3100/4500 needs none; i915 kept for
+# newer Intel machines (small)
+BR2_PACKAGE_LINUX_FIRMWARE=y
+BR2_PACKAGE_LINUX_FIRMWARE_I915=y
+
+# ---- Graphics: Mesa + SDL2 on KMS/DRM (no X11/Wayland) ------------------------
+# Mesa 26 needs LLVM for i915 (GMA 3100) and for crocus (GMA 4500), so neither is
+# built: 86Box/DOSBox render on the CPU anyway and cage composites with pixman.
+# virgl = QEMU tests, softpipe = EGL/GLES fallback (kms_swrast for SDL KMSDRM).
+# HW GL on OptiPlex = add BR2_PACKAGE_MESA3D_LLVM + I915/CROCUS (much longer build).
+BR2_PACKAGE_MESA3D=y
+BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_VIRGL=y
+BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_SOFTPIPE=y
+BR2_PACKAGE_MESA3D_OPENGL_EGL=y
+BR2_PACKAGE_MESA3D_OPENGL_ES=y
+BR2_PACKAGE_MESA3D_GBM=y
+BR2_PACKAGE_SDL2=y
+BR2_PACKAGE_SDL2_KMSDRM=y
+BR2_PACKAGE_SDL2_OPENGLES=y
+# SDL2 programs draw straight into /dev/fb0 (patches-mac-sun/sdl2)
+BR2_PACKAGE_RETRO_SDL2_FBDEV=y
+
+# ---- GUI for 86Box: Qt6 in the cage kiosk compositor (Wayland) -----------------
+BR2_PACKAGE_CAGE=y
+BR2_PACKAGE_QT6=y
+BR2_PACKAGE_QT6BASE_GUI=y
+BR2_PACKAGE_QT6BASE_WIDGETS=y
+BR2_PACKAGE_QT6BASE_NETWORK=y
+BR2_PACKAGE_QT6BASE_OPENGL=y
+BR2_PACKAGE_QT6BASE_OPENGL_ES2=y
+BR2_PACKAGE_QT6BASE_FONTCONFIG=y
+BR2_PACKAGE_QT6BASE_PNG=y
+BR2_PACKAGE_QT6WAYLAND=y
+BR2_PACKAGE_HOST_QT6TOOLS=y
+BR2_PACKAGE_HOST_QT6TOOLS_LINGUIST_TOOLS=y
+BR2_PACKAGE_DEJAVU=y
+BR2_PACKAGE_DEJAVU_SANS=y
+BR2_PACKAGE_DEJAVU_MONO=y
+# 86Box on Linux links libX11/libXi (libraries only, no X server runs)
+BR2_PACKAGE_XORG7=y
+BR2_PACKAGE_XLIB_LIBX11=y
+BR2_PACKAGE_XLIB_LIBXI=y
+BR2_PACKAGE_LIBEVDEV=y
+BR2_PACKAGE_LIBXKBCOMMON=y
+# Keymaps: without them cage and Qt have no working keyboard
+BR2_PACKAGE_XKEYBOARD_CONFIG=y
+
+# ---- Sound ----------------------------------------------------------------------
+BR2_PACKAGE_ALSA_LIB=y
+BR2_PACKAGE_ALSA_UTILS=y
+BR2_PACKAGE_ALSA_UTILS_ALSACTL=y
+BR2_PACKAGE_ALSA_UTILS_ALSAMIXER=y
+BR2_PACKAGE_ALSA_UTILS_AMIXER=y
+BR2_PACKAGE_ALSA_UTILS_APLAY=y
+
+# ---- Emulators ------------------------------------------------------------------
+BR2_PACKAGE_86BOX=y
+BR2_PACKAGE_86BOX_ROMS=y
+BR2_PACKAGE_DOSBOX_STAGING=y
+# Macintosh, Sun
+BR2_PACKAGE_BASILISK2=y
+BR2_PACKAGE_SHEEPSHAVER=y
+BR2_PACKAGE_MINIVMAC=y
+# QEMU: 32-bit SPARC only (SPARCstation 5/20), pure emulation
+BR2_PACKAGE_QEMU=y
+BR2_PACKAGE_QEMU_SYSTEM=y
+# BR2_PACKAGE_QEMU_SYSTEM_KVM is not set
+BR2_PACKAGE_QEMU_SYSTEM_TCG=y
+BR2_PACKAGE_QEMU_BLOBS=y
+BR2_PACKAGE_QEMU_SLIRP=y
+BR2_PACKAGE_QEMU_SDL=y
+BR2_PACKAGE_QEMU_TOOLS=y
+BR2_PACKAGE_QEMU_CHOOSE_TARGETS=y
+BR2_PACKAGE_QEMU_TARGET_SPARC=y
+# Atari ST, minicomputers (PDP-11, VAX), IBM mainframes and their terminal
+BR2_PACKAGE_HATARI=y
+BR2_PACKAGE_SIMH=y
+BR2_PACKAGE_HERCULES=y
+BR2_PACKAGE_C3270=y
+
+# ---- Tools (launcher, data partition) ------------------------------------------
+BR2_PACKAGE_RETRO_GAMMA=y
+BR2_PACKAGE_DIALOG=y
+BR2_PACKAGE_UTIL_LINUX=y
+BR2_PACKAGE_UTIL_LINUX_BINARIES=y
+BR2_PACKAGE_UTIL_LINUX_PARTX=y
+# Data partition: ext4 (default), btrfs or exfat - chosen in retro.conf
+BR2_PACKAGE_E2FSPROGS=y
+BR2_PACKAGE_BTRFS_PROGS=y
+BR2_PACKAGE_EXFATPROGS=y
+
+# ---- Network: DHCP (busybox udhcpc), Samba (ksmbd in the kernel), FTP (busybox)
+BR2_PACKAGE_KSMBD_TOOLS=y
+BR2_PACKAGE_DROPBEAR=y
+BR2_PACKAGE_DROPBEAR_DISABLE_REVERSEDNS=y
+BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/busybox.fragment"
+
+# ---- Root filesystem: squashfs (read-only, mounted from a file on RETRO_BOOT) --
+BR2_TARGET_ROOTFS_SQUASHFS=y
+BR2_TARGET_ROOTFS_SQUASHFS4_ZSTD=y
+# BR2_TARGET_ROOTFS_TAR is not set
+
+# ---- Bootloader: GRUB for both BIOS and UEFI ------------------------------------
+BR2_TARGET_GRUB2=y
+BR2_TARGET_GRUB2_I386_PC=y
+BR2_TARGET_GRUB2_X86_64_EFI=y
+BR2_TARGET_GRUB2_BOOT_PARTITION="hd0,msdos1"
+BR2_TARGET_GRUB2_BUILTIN_MODULES_PC="boot linux fat part_msdos part_gpt normal biosdisk search search_label configfile test echo"
+BR2_TARGET_GRUB2_BUILTIN_MODULES_EFI="boot linux fat part_msdos part_gpt normal efi_gop search search_label configfile test echo"
+BR2_TARGET_GRUB2_BUILTIN_CONFIG_PC="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/grub-embed.cfg"
+BR2_TARGET_GRUB2_BUILTIN_CONFIG_EFI="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/grub-embed.cfg"
+
+# ---- Host tools for building the image -------------------------------------------
+BR2_PACKAGE_HOST_GENIMAGE=y
+BR2_PACKAGE_HOST_DOSFSTOOLS=y
+BR2_PACKAGE_HOST_MTOOLS=y

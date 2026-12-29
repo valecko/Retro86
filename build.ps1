@@ -11,10 +11,11 @@
   .\build.ps1 -Profile dosbox-atom          # DOSBox-only image for Atom D525
                                            #   -> images\retro86-dosbox-atom.img
   .\build.ps1 -Profile dosbox-atom-fb       # DOSBox 0.74-3 on the framebuffer, no Mesa
+  .\build.ps1 -Profile core2                # 86Box, DOSBox and all other emulators, Core 2
   .\build.ps1 -Profile mac-sun              # Mac + Sun emulators -> images\retro86-mac-sun.img
 #>
 param(
-    [ValidateSet("full", "dosbox-atom", "dosbox-atom-fb", "mac-sun", "virtualbox")][string]$Profile = "full",
+    [ValidateSet("full", "dosbox-atom", "dosbox-atom-fb", "core2", "mac-sun", "virtualbox")][string]$Profile = "full",
     [Parameter(Position = 0)][string]$Command = "build",
     [Parameter(ValueFromRemainingArguments = $true)][string[]]$Rest = @()
 )

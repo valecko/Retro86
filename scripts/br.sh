@@ -9,6 +9,7 @@
 #   full (default)   86Box + DOSBox, Core 2 (OptiPlex)  -> retro86.img
 #   dosbox-atom      DOSBox only, Atom D525 / GMA 3150   -> retro86-dosbox-atom.img
 #   dosbox-atom-fb   DOSBox 0.74-3 on the framebuffer    -> retro86-dosbox-atom-fb.img
+#   core2            86Box, DOSBox, Mac, Sun, Atari, SIMH, Hercules -> retro86-core2.img
 #   mac-sun          Macintosh and Sun SPARC emulators   -> retro86-mac-sun.img
 #   virtualbox       VirtualBox 5.2 without VT-x (OptiPlex 320/330) -> retro86-virtualbox.img
 set -euo pipefail
@@ -20,9 +21,10 @@ case "$PROFILE" in
     full)        DEFCONFIG=retro86_x86_64_defconfig;     O=/work/output;             IMG=retro86.img ;;
     dosbox-atom) DEFCONFIG=retro86_dosbox_atom_defconfig; O=/work/output-dosbox-atom; IMG=retro86-dosbox-atom.img ;;
     dosbox-atom-fb) DEFCONFIG=retro86_dosbox_atom_fb_defconfig; O=/work/output-dosbox-atom-fb; IMG=retro86-dosbox-atom-fb.img ;;
+    core2)       DEFCONFIG=retro86_core2_defconfig;      O=/work/output-core2;       IMG=retro86-core2.img ;;
     mac-sun)     DEFCONFIG=retro86_mac_sun_defconfig;    O=/work/output-mac-sun;     IMG=retro86-mac-sun.img ;;
     virtualbox)  DEFCONFIG=retro86_virtualbox_defconfig; O=/work/output-virtualbox; IMG=retro86-virtualbox.img ;;
-    *) echo "Unknown RETRO_PROFILE '$PROFILE' (full, dosbox-atom, dosbox-atom-fb, mac-sun, virtualbox)" >&2; exit 1 ;;
+    *) echo "Unknown RETRO_PROFILE '$PROFILE' (full, dosbox-atom, dosbox-atom-fb, core2, mac-sun, virtualbox)" >&2; exit 1 ;;
 esac
 BR_VERSION=$(tr -d '[:space:]' < "$SRC/BUILDROOT_VERSION")
 BR=/work/buildroot-$BR_VERSION

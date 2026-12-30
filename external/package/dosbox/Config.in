@@ -2,7 +2,7 @@ config BR2_PACKAGE_DOSBOX
 	bool "dosbox"
 	depends on BR2_INSTALL_LIBSTDCPP
 	depends on BR2_USE_MMU
-	depends on !BR2_PACKAGE_DOSBOX_STAGING # both install /usr/bin/dosbox
+	depends on !BR2_PACKAGE_DOSBOX_STAGING # oba instalují /usr/bin/dosbox
 	select BR2_PACKAGE_SDL
 	select BR2_PACKAGE_SDL_FBCON
 	help

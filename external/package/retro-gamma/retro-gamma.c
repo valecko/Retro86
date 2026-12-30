@@ -1,14 +1,14 @@
 /*
- * retro-gamma: load a linear colour table (gamma LUT) into Intel graphics.
+ * retro-gamma: nahraje do grafiky Intel lineární tabulku barev (gamma LUT).
  *
- * Seen on the GMA 3100 (G33): the hardware uses its table although i915 has
- * the pipe gamma bit off, and i915 programs no table unless it is given one.
- * What is left in it is the VGA text palette: 16 colours, all other shades
- * white. The console looks fine, anti-aliased text falls apart.
+ * Zjištěno na GMA 3100 (G33): hardware svou tabulku používá, i když má i915
+ * bit gamma vypnutý, a i915 žádnou tabulku nenahraje, dokud ji nedostane.
+ * Zůstává v ní paleta textového režimu VGA: 16 barev, všechny ostatní odstíny
+ * bílé. Konzole vypadá dobře, vyhlazený text se rozpadne.
  *
- *   retro-gamma      load the table on every active output
- *   retro-gamma -d   also print the display registers and the hardware table
- *                    before and after (G33 / Pineview only)
+ *   retro-gamma      nahraje tabulku na každý aktivní výstup
+ *   retro-gamma -d   navíc vypíše registry displeje a tabulku v hardwaru
+ *                    před a po (jen G33 / Pineview)
  */
 #include <dirent.h>
 #include <errno.h>
@@ -41,7 +41,7 @@ static unsigned int sysfs_hex(const char *card, const char *name)
 	return value;
 }
 
-/* Read-only look at the display registers; only for chips with this layout */
+/* Registry displeje se jen čtou; jen pro čipy s tímto rozložením */
 static void dump(const char *card, const char *when)
 {
 	static const unsigned int known[] = { 0x29b2, 0x29c2, 0x29d2, 0xa001, 0xa011 };
@@ -72,7 +72,7 @@ static void dump(const char *card, const char *when)
 		uint32_t conf = reg[(0x70008 + pipe * 0x1000) / 4];
 		printf("%s: pipe %c PIPECONF %08x DSPCNTR %08x\n", when, 'A' + pipe,
 		       conf, reg[(0x70180 + pipe * 0x1000) / 4]);
-		/* The table is only accessible while the pipe is running */
+		/* Tabulka je přístupná, jen když pipe běží */
 		if (!(conf & 0x80000000u))
 			continue;
 		for (i = 0; i < 256; i++)
@@ -89,7 +89,7 @@ static int load_linear(const char *card)
 	char path[300];
 	int done = 0;
 
-	/* The first opener is DRM master, which setting the table requires */
+	/* Kdo zařízení otevře první, je DRM master, což nastavení tabulky vyžaduje */
 	snprintf(path, sizeof(path), "/dev/dri/%s", card);
 	int fd = open(path, O_RDWR | O_CLOEXEC);
 	if (fd < 0) {

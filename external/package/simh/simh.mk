@@ -12,8 +12,8 @@ SIMH_LICENSE_FILES = scp.c
 SIMH_SIMULATORS = pdp1 pdp7 pdp8 pdp10 pdp11 vax vax780 nova eclipse \
 	i1401 altair
 
-# The makefile takes the compiler as GCC and looks for optional libraries of
-# the build machine: video and network are off, so none is used.
+# Makefile bere překladač jako GCC a hledá volitelné knihovny na sestavovacím
+# stroji: video a síť jsou vypnuté, takže se žádná nepoužije.
 define SIMH_BUILD_CMDS
 	$(TARGET_MAKE_ENV) $(MAKE) -C $(@D) GCC="$(TARGET_CC)" \
 		NOVIDEO=1 NONETWORK=1 TESTS=0 $(SIMH_SIMULATORS)

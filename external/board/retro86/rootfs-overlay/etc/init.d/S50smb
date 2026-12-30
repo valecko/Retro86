@@ -1,6 +1,6 @@
 #!/bin/sh
-# Samba share \\retro86\data -> /data (ksmbd = SMB server in the kernel).
-# Windows 10/11 blocks guest access by default, so it needs a user: retro.
+# Samba \\retro86\data -> /data (ksmbd = SMB server v jádře).
+# Windows 10/11 ve výchozím stavu blokují přístup hosta, proto uživatel retro.
 . /etc/retro/lib.sh
 retro_load_conf
 

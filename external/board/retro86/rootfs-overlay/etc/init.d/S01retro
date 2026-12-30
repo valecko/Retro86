@@ -1,5 +1,5 @@
 #!/bin/sh
-# Loads the configuration and quiets the console.
+# Načte nastavení a ztiší konzoli.
 . /etc/retro/lib.sh
 
 case "$1" in

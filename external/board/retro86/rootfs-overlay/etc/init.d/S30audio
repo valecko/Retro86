@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sound: chooses the card, restores the volume (state is kept on /data).
+# Zvuk: vybere kartu a obnoví hlasitost (stav je uložený na /data).
 . /etc/retro/lib.sh
 retro_load_conf
 

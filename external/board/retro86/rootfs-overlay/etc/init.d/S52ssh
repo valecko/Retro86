@@ -1,6 +1,6 @@
 #!/bin/sh
-# SSH server (Dropbear) - login root or retro / PASSWORD from retro.conf,
-# or a public key in /data/ssh/authorized_keys. The host key is kept on /data.
+# SSH server (Dropbear) - přihlášení root nebo retro / PASSWORD z retro.conf,
+# nebo veřejný klíč v /data/ssh/authorized_keys. Klíč serveru je uložený na /data.
 . /etc/retro/lib.sh
 retro_load_conf
 
@@ -12,7 +12,7 @@ case "$1" in
         [ "${SSH:-yes}" = yes ] && [ "${NETWORK:-dhcp}" != off ] || exit 0
         mkdir -p "$DIR"
         chmod 700 "$DIR" 2>/dev/null
-        # A power cut during the first start can leave a damaged key
+        # Výpadek napájení při prvním startu může zanechat poškozený klíč
         if ! dropbearkey -y -f "$KEY" >/dev/null 2>&1; then
             rm -f "$KEY"
             dropbearkey -t ed25519 -f "$KEY" >/dev/null 2>&1

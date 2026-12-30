@@ -10,7 +10,7 @@ config BR2_PACKAGE_DOSBOX_STAGING
 	select BR2_PACKAGE_ZLIB
 	select BR2_PACKAGE_IIR1
 	select BR2_PACKAGE_LIBMT32EMU
-	select BR2_PACKAGE_FLUIDSYNTH # required by the CMake build
+	select BR2_PACKAGE_FLUIDSYNTH # vyžaduje sestavení přes CMake
 	select BR2_PACKAGE_SPEEXDSP
 	select BR2_PACKAGE_ALSA_LIB
 	help

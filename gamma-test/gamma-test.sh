@@ -1,7 +1,7 @@
 #!/bin/sh
-# Colour fix test for the current image. Copy this file and "retro-gamma" to
-# \\<IP>\data\ and run in the menu's "Command line":   sh /data/gamma-test.sh
-# Then type "exit" and start 86Box. The log is \\<IP>\data\log\gamma.log
+# Zkouška opravy barev pro současný image. Tento soubor a "retro-gamma" zkopírujte do
+# \\<IP>\data\ a v menu "Command line" spusťte:   sh /data/gamma-test.sh
+# Potom napište "exit" a spusťte 86Box. Log je \\<IP>\data\log\gamma.log
 mkdir -p /data/log
 cp /data/retro-gamma /tmp/retro-gamma && chmod +x /tmp/retro-gamma
 /tmp/retro-gamma -d >/data/log/gamma.log 2>&1

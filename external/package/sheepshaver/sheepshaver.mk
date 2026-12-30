@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-# Same source tree as basilisk2.mk
+# Stejný strom zdrojů jako basilisk2.mk
 SHEEPSHAVER_VERSION = 1087827042c35d83b0098dd44c6bb04d92791519
 SHEEPSHAVER_SITE = $(call github,kanjitalk755,macemu,$(SHEEPSHAVER_VERSION))
 SHEEPSHAVER_SOURCE = macemu-$(SHEEPSHAVER_VERSION).tar.gz
@@ -18,7 +18,7 @@ SHEEPSHAVER_CONF_OPTS = \
 	--enable-sdl-video --enable-sdl-audio --enable-jit --with-dgcc=precompiled \
 	--without-gtk --without-esd --without-mon --without-x
 
-# configure runs small programs for these; the answers for Linux on x86-64
+# configure pro tyto testy spouští malé programy; odpovědi pro Linux na x86-64
 SHEEPSHAVER_CONF_ENV = \
 	ac_cv_file__dev_ptmx=yes \
 	ac_cv_file__dev_ptc=no \
@@ -35,7 +35,7 @@ SHEEPSHAVER_CONF_ENV = \
 	ac_cv_have_skip_instruction=yes \
 	ac_cv_path_SDL2_CONFIG=$(STAGING_DIR)/usr/bin/sdl2-config
 
-# "make links" takes the files shared with Basilisk II
+# "make links" převezme soubory společné s Basiliskem II
 define SHEEPSHAVER_AUTOGEN
 	$(MAKE) -C $(@D)/SheepShaver links
 	cd $(@D)/$(SHEEPSHAVER_SUBDIR) && NO_CONFIGURE=1 PATH=$(BR_PATH) ./autogen.sh

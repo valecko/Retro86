@@ -1,8 +1,8 @@
-# Build environment for Retro86 (Buildroot).
-# Everything heavy (Buildroot tree, output, downloads, ccache) lives in the
-# named Docker volume mounted at /work, not on the Windows filesystem:
-# Buildroot needs a case-sensitive filesystem with symlinks and is many times
-# faster there.
+# Sestavovací prostředí pro Retro86 (Buildroot).
+# Všechno velké (strom Buildrootu, výstupy, stažené soubory, ccache) je
+# v pojmenovaném volume Dockeru připojeném na /work, ne na disku Windows:
+# Buildroot potřebuje souborový systém rozlišující velikost písmen a se
+# symlinky a je tam mnohonásobně rychlejší.
 FROM debian:trixie-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \

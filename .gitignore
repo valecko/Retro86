@@ -1,21 +1,21 @@
-# Build output
+# Výstupy sestavení
 /images/
 *.img
 *.img.gz
 *.img.xz
 /gamma-test/retro-gamma
 
-# Copyrighted ROMs and other downloads: never commit
+# ROM chráněné autorským právem a další stažené soubory: nikdy necommitovat
 /archive/
 /media/
 *.rom
 *.ROM
 
-# Logs copied from the machines
+# Logy zkopírované ze strojů
 /log-*/
 *.log
 
-# Keys and local settings
+# Klíče a místní nastavení
 *.pem
 *.key
 id_*

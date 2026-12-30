@@ -9,7 +9,7 @@ C3270_SITE = $(call github,pmattes,x3270,$(C3270_VERSION))
 C3270_LICENSE = BSD-3-Clause
 C3270_LICENSE_FILES = LICENSE.md
 C3270_DEPENDENCIES = ncurses host-python3
-# The other programs of the suite would need X11, Tcl or OpenSSL
+# Ostatní programy sady by potřebovaly X11, Tcl nebo OpenSSL
 C3270_CONF_OPTS = \
 	--enable-c3270 --disable-x3270 --disable-s3270 --disable-b3270 \
 	--disable-tcl3270 --disable-pr3287 --disable-x3270if \

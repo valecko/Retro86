@@ -14,7 +14,7 @@ HATARI_SUPPORTS_IN_SOURCE_BUILD = NO
 HATARI_EMUTOS = emutos-512k-1.4
 HATARI_EXTRA_DOWNLOADS = https://downloads.sourceforge.net/project/emutos/emutos/1.4/$(HATARI_EMUTOS).zip
 
-# Its internal libraries go into the program, only that one is installed
+# Jeho interní knihovny jsou součástí programu, instaluje se jen ten
 HATARI_CONF_OPTS = \
 	-DBUILD_SHARED_LIBS=OFF \
 	-DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
@@ -24,7 +24,7 @@ HATARI_CONF_OPTS = \
 	-DCMAKE_DISABLE_FIND_PACKAGE_Capstone=ON
 HATARI_MAKE_OPTS = hatari
 
-# Only the program and EmuTOS (Czech and US), not the Python interface
+# Jen program a EmuTOS (česky a US), ne rozhraní pro Python
 define HATARI_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(HATARI_BUILDDIR)/src/hatari $(TARGET_DIR)/usr/bin/hatari
 	mkdir -p $(TARGET_DIR)/usr/share/hatari

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Linux/macOS equivalent of build.ps1
+# Obdoba build.ps1 pro Linux/macOS
 set -eu
 ROOT=$(cd "$(dirname "$0")" && pwd)
 docker build -q -t retro86-builder "$ROOT/docker" >/dev/null

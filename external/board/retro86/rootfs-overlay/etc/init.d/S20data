@@ -1,13 +1,13 @@
 #!/bin/sh
-# Mounts the data partition on /data.
-# First boot (like Batocera): partition 2 of the boot disk has no filesystem
-# yet -> grow it to the end of the disk and format it as DATA_FS.
+# Připojí datový oddíl na /data.
+# První start (jako u Batocery): oddíl 2 startovacího disku ještě nemá souborový
+# systém -> zvětšit ho do konce disku a naformátovat podle DATA_FS.
 . /etc/retro/lib.sh
 retro_load_conf
 
 log() { echo "retro-data: $*"; }
 
-# Partition N of the disk that holds the given partition
+# Oddíl N disku, na kterém je zadaný oddíl
 sibling_partition() {
     part=${1##*/}
     disk=$(basename "$(dirname "$(readlink -f "/sys/class/block/$part")")")
@@ -50,14 +50,14 @@ first_boot() {
             mkfs.ext4 -q -F -L RETRO_DATA -O ^metadata_csum_seed "$dev"
             ptype=83 ;;
     esac || { log "formatting failed"; return 1; }
-    # Partition type 0x07 makes Windows show an exFAT data partition
+    # Typ oddílu 0x07: Windows pak datový oddíl exFAT zobrazí
     sfdisk -q --no-reread --no-tell-kernel --part-type "/dev/$disk" "$num" "$ptype" 2>/dev/null
     echo "=== done ==="
 }
 
-# The image came with ROMs and disks (media/ in the project): the partition
-# has an ext4 already and is only grown. The label changes last, so that a
-# power cut in between just repeats this.
+# Image byl dodán s ROM a disky (media/ v projektu): oddíl už
+# má ext4 a jen se zvětší. Jmenovka se mění až nakonec, takže
+# výpadek napájení uprostřed znamená jen zopakování.
 first_boot_seeded() {
     dev=$1
     echo
@@ -78,12 +78,12 @@ check_and_mount() {
     mkdir -p /data
     case "$type" in
         ext4)
-            # After a power cut: the journal is replayed, preen fixes the rest
+            # Po výpadku napájení: přehraje se žurnál, zbytek opraví preen
             e2fsck -p "$dev" >/dev/null 2>&1
             [ $? -ge 4 ] && { log "repairing ext4"; e2fsck -y "$dev"; }
             opts=${DATA_MOUNT_OPTS:-noatime,data=journal} ;;
         btrfs)
-            # Copy-on-write: consistent after a power cut, no fsck needed
+            # Copy-on-write: po výpadku napájení konzistentní, fsck není potřeba
             opts=${DATA_MOUNT_OPTS_BTRFS:-noatime,compress=zstd:1} ;;
         exfat)
             fsck.exfat -p "$dev" >/dev/null 2>&1 || { log "repairing exfat"; fsck.exfat -y "$dev"; }

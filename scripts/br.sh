@@ -1,17 +1,17 @@
 #!/bin/bash
-# Runs inside the builder container. Usage: br.sh [command] [make args...]
-#   build (default)  configure if needed, build, copy the image to /out
-#   defconfig        (re)apply the profile's defconfig
+# Běží uvnitř sestavovacího kontejneru. Použití: br.sh [příkaz] [argumenty make...]
+#   build (výchozí)  podle potřeby nastaví, sestaví a zkopíruje image do /out
+#   defconfig        (znovu) použije defconfig profilu
 #   menuconfig, linux-menuconfig, busybox-menuconfig, savedefconfig,
-#   clean, <any Buildroot make target>
-#   shell            interactive shell in the container
-# RETRO_PROFILE selects the image (each has its own output directory):
-#   full (default)   86Box + DOSBox, Core 2 (OptiPlex)  -> retro86.img
-#   dosbox-atom      DOSBox only, Atom D525 / GMA 3150   -> retro86-dosbox-atom.img
-#   dosbox-atom-fb   DOSBox 0.74-3 on the framebuffer    -> retro86-dosbox-atom-fb.img
+#   clean, <libovolný cíl make z Buildrootu>
+#   shell            interaktivní shell v kontejneru
+# RETRO_PROFILE vybírá image (každý má vlastní výstupní adresář):
+#   full (výchozí)   86Box + DOSBox, Core 2 (OptiPlex)  -> retro86.img
+#   dosbox-atom      jen DOSBox, Atom D525 / GMA 3150    -> retro86-dosbox-atom.img
+#   dosbox-atom-fb   DOSBox 0.74-3 na framebufferu       -> retro86-dosbox-atom-fb.img
 #   core2            86Box, DOSBox, Mac, Sun, Atari, SIMH, Hercules -> retro86-core2.img
-#   mac-sun          Macintosh and Sun SPARC emulators   -> retro86-mac-sun.img
-#   virtualbox       VirtualBox 5.2 without VT-x (OptiPlex 320/330) -> retro86-virtualbox.img
+#   mac-sun          emulátory Macintosh a Sun SPARC     -> retro86-mac-sun.img
+#   virtualbox       VirtualBox 5.2 bez VT-x (OptiPlex 320/330) -> retro86-virtualbox.img
 set -euo pipefail
 
 SRC=/src

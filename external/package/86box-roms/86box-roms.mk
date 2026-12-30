@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-# Keep in step with 86BOX_VERSION (86box.mk): the ROM set is tagged per release
+# Držet krok s 86BOX_VERSION (86box.mk): sada ROM má tag pro každé vydání
 86BOX_ROMS_VERSION = 6.0
 86BOX_ROMS_SITE = $(call github,86Box,roms,v$(86BOX_ROMS_VERSION))
 86BOX_ROMS_LICENSE = Proprietary (firmware of the original manufacturers)

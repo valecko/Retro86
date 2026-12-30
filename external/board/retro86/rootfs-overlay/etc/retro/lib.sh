@@ -1,14 +1,14 @@
-# Shared functions for the Retro86 scripts (sourced, not executed)
+# Společné funkce skriptů Retro86 (načítají se přes source, nespouštějí se)
 
 RETRO_RUN=/run/retro
 RETRO_CONF=$RETRO_RUN/retro.conf
 
-# Device with the given filesystem label
+# Zařízení s danou jmenovkou souborového systému
 retro_by_label() {
     blkid | sed -n "s/^\([^:]*\):.* LABEL=\"$1\".*/\1/p" | head -n 1
 }
 
-# Loads /boot/retro.conf (written on Windows: strip CR, allow only NAME=value lines)
+# Načte /boot/retro.conf (psaný ve Windows: odstranit CR, povolit jen řádky NAZEV=hodnota)
 retro_load_conf() {
     if [ ! -f "$RETRO_CONF" ]; then
         mkdir -p "$RETRO_RUN"
@@ -22,7 +22,7 @@ retro_load_conf() {
     . "$RETRO_CONF"
 }
 
-# Environment for the emulators: everything persistent lives on /data
+# Prostředí pro emulátory: vše trvalé je na /data
 retro_env() {
     export HOME=/data/home
     export XDG_CONFIG_HOME=/data/config
@@ -31,15 +31,15 @@ retro_env() {
     if [ -e /usr/lib/libSDL2-2.0.so.0 ]; then
         export SDL_VIDEODRIVER=kmsdrm
     else
-        # SDL 1.2 (DOSBox 0.74-3 image): straight to the framebuffer
+        # SDL 1.2 (image s DOSBoxem 0.74-3): přímo na framebuffer
         export SDL_VIDEODRIVER=fbcon
         export SDL_FBDEV=/dev/fb0
         export SDL_MOUSEDEV=/dev/input/mice
         export SDL_MOUSEDRV=IMPS2
     fi
     export TERM=linux
-    # GL_DRIVER=software in retro.conf: skip the GPU driver, render with
-    # llvmpipe/softpipe (for when the hardware driver misbehaves)
+    # GL_DRIVER=software v retro.conf: vynechat ovladač grafiky, kreslit přes
+    # llvmpipe/softpipe (když hardwarový ovladač zlobí)
     if [ "$GL_DRIVER" = software ]; then
         export MESA_LOADER_DRIVER_OVERRIDE=kms_swrast
     fi

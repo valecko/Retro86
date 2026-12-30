@@ -1,5 +1,5 @@
 #!/bin/sh
-# FTP server (busybox ftpd) - login retro / PASSWORD from retro.conf, root = /data
+# FTP server (busybox ftpd) - přihlášení retro / PASSWORD z retro.conf, kořen = /data
 . /etc/retro/lib.sh
 retro_load_conf
 

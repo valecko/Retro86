@@ -10,8 +10,8 @@ DOSBOX_LICENSE = GPL-2.0+
 DOSBOX_LICENSE_FILES = COPYING
 DOSBOX_DEPENDENCIES = sdl
 
-# No OpenGL: SDL 1.2 runs on fbcon. The 2019 sources predate C++17
-# (register keyword), so build them as C++14.
+# Bez OpenGL: SDL 1.2 běží na fbcon. Zdrojové kódy z roku 2019 jsou starší než
+# C++17 (klíčové slovo register), proto překlad jako C++14.
 DOSBOX_CONF_ENV = \
 	SDL_CONFIG=$(STAGING_DIR)/usr/bin/sdl-config \
 	CXXFLAGS="$(TARGET_CXXFLAGS) -std=gnu++14"

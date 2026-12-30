@@ -1,7 +1,7 @@
 #!/bin/sh
-# Retro86 initramfs: finds RETRO_BOOT, mounts rootfs.squashfs read-only,
-# puts a RAM overlay (tmpfs) on top and switches into it. Nothing is ever
-# written to the boot medium, so the system survives a power cut.
+# Initramfs Retro86: najde RETRO_BOOT, připojí rootfs.squashfs jen pro čtení,
+# navrch dá overlay v RAM (tmpfs) a přepne se do něj. Na startovací médium se
+# nikdy nic nezapisuje, takže systém přežije výpadek napájení.
 
 PATH=/bin:/sbin
 export PATH
@@ -28,12 +28,12 @@ rescue() {
     sh
 }
 
-# Device with the given filesystem label (busybox has no findfs)
+# Zařízení s danou jmenovkou souborového systému (busybox nemá findfs)
 by_label() {
     blkid | sed -n "s/^\([^:]*\):.* LABEL=\"$1\".*/\1/p" | head -n 1
 }
 
-# USB disks take a moment to appear - wait up to 15 s
+# USB disky se objeví až po chvíli - čekat nejvýš 15 s
 i=0
 while :; do
     BOOTDEV=$(by_label RETRO_BOOT)
@@ -69,7 +69,7 @@ mount -t overlay overlay \
     -o lowerdir=/mnt/lower,upperdir=/mnt/rw/upper,workdir=/mnt/rw/work \
     /newroot || rescue "cannot assemble the overlay"
 
-# Keep the mounts visible in the final system (/boot = RETRO_BOOT read-only)
+# Zachovat připojení i ve výsledném systému (/boot = RETRO_BOOT jen pro čtení)
 mkdir -p /newroot/boot /newroot/overlay/lower /newroot/overlay/rw
 mount --move /mnt/boot  /newroot/boot
 mount --move /mnt/lower /newroot/overlay/lower

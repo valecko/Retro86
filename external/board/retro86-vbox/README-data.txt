@@ -1,14 +1,14 @@
-Retro86 VirtualBox - RETRO_DATA partition
-=========================================
+Retro86 VirtualBox - oddíl RETRO_DATA
+=====================================
 
-virtualbox/vms/<name>/  one directory per machine: <name>.vbox + disk images.
-                    A machine copied here (from VirtualBox 5.2 or older) is
-                    registered when VirtualBox next starts from the menu.
-virtualbox/iso/     installation CDs and floppies
-virtualbox/config/  VirtualBox settings
-log/                virtualbox.log, Xorg.0.log, graphics.log from the last run
-ssh/                SSH host key; put public keys in authorized_keys
+virtualbox/vms/<název>/  jeden adresář na stroj: <název>.vbox + image disků.
+                    Stroj sem nakopírovaný (z VirtualBoxu 5.2 nebo staršího)
+                    se zaregistruje při dalším spuštění VirtualBoxu z menu.
+virtualbox/iso/     instalační CD a diskety
+virtualbox/config/  nastavení VirtualBoxu
+log/                virtualbox.log, Xorg.0.log, graphics.log z posledního běhu
+ssh/                klíč SSH serveru; veřejné klíče patří do authorized_keys
 
-The CPU has no VT-x, so VirtualBox runs guests in raw mode: 32-bit systems
-only, one virtual CPU. Release the mouse and keyboard: Right Ctrl.
-Leave full screen: Right Ctrl + F.
+Procesor nemá VT-x, takže VirtualBox spouští stroje v režimu raw mode: jen
+32bitové systémy s jedním virtuálním procesorem. Uvolnění myši a klávesnice:
+pravý Ctrl. Opuštění celé obrazovky: pravý Ctrl + F.

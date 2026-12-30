@@ -10,9 +10,9 @@ MINIVMAC_LICENSE = GPL-2.0
 MINIVMAC_LICENSE_FILES = COPYING.txt
 MINIVMAC_DEPENDENCIES = sdl2
 
-# The machine is fixed at build time by the setup tool, which runs on the host
-# and writes a script that creates the Makefile. Macintosh Plus, 4 MB, picture
-# doubled (512x342 -> 1024x684), full screen.
+# Stroj se určuje při sestavení nástrojem setup, který běží na hostiteli
+# a vypíše skript, který vytvoří Makefile. Macintosh Plus, 4 MB, obraz
+# zdvojnásobený (512x342 -> 1024x684), celá obrazovka.
 define MINIVMAC_CONFIGURE_CMDS
 	cd $(@D) && $(HOSTCC) -w -o setup_t setup/tool.c && \
 		./setup_t -n minivmac -t lx64 -api sd2 -m Plus \

@@ -1,4 +1,4 @@
-# The build runs in a Linux container on this very working tree:
-# CRLF would break the scripts, configs and patches.
+# Sestavení běží v linuxovém kontejneru přímo nad tímto pracovním stromem:
+# CRLF by rozbilo skripty, konfigurace a patche.
 * text=auto eol=lf
 *.patch -text

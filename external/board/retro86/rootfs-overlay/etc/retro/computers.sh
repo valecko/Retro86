@@ -1,14 +1,14 @@
-# Minicomputers, mainframes and the Atari for retro-launcher (sourced). Each
-# one is used only when its program is in the image.
+# Minipočítače, sálové počítače a Atari pro retro-launcher (načítá se přes source).
+# Každý se použije, jen když je jeho program v image.
 
 SIMH=/data/simh
 SIMH_BIN=/usr/lib/simh
 HERC=/data/hercules
 ATARI=/data/atari
 
-# --- SIMH: text only, on this console ---------------------------------------
+# --- SIMH: jen text, na této konzoli ----------------------------------------
 
-# Machine = /data/simh/<name>/ with <simulator>.ini, e.g. pdp11.ini
+# Stroj = /data/simh/<název>/ s <simulátor>.ini, např. pdp11.ini
 simh_ini() {
     for f in "$1"/*.ini; do
         s=${f##*/}; s=${s%.ini}
@@ -21,7 +21,7 @@ simh_console() {
     clear
     echo "Ctrl+E = back to the simulator prompt (sim>), there: exit"
     echo
-    # SIMH itself looks for the .ini next to its program, not in the directory
+    # SIMH sám hledá .ini vedle svého programu, ne v adresáři
     (cd "$1" && if [ -f "$2.ini" ]; then "$SIMH_BIN/$2" "$2.ini"
                 else "$SIMH_BIN/$2"; fi)
     rc=$?
@@ -53,7 +53,7 @@ simh_name() {
     esac
 }
 
-# A simulator without a prepared machine: just its prompt, in /data/simh
+# Simulátor bez připraveného stroje: jen jeho příkazový řádek, v /data/simh
 simh_prompt() {
     set --
     for f in "$SIMH_BIN"/*; do
@@ -65,10 +65,10 @@ simh_prompt() {
     simh_console "$SIMH" "$(cat "$RETRO_RUN/sim")"
 }
 
-# --- Hercules: panel on console 3, 3270 terminal here -------------------------
+# --- Hercules: panel na konzoli 3, terminál 3270 zde --------------------------
 
-# System = /data/hercules/<name>/ with a configuration file *.cnf (also in
-# conf/, as in TK4-). Paths in it are relative to the system's directory.
+# Systém = /data/hercules/<název>/ s konfiguračním souborem *.cnf (také v
+# conf/, jako v TK4-). Cesty v něm jsou relativní k adresáři systému.
 run_hercules() {
     dir=$HERC/$1
     if ! pidof hercules >/dev/null; then
@@ -76,8 +76,8 @@ run_hercules() {
             || cnf=$(first_file "$dir/conf" 'tk4-.cnf' '*.cnf' '*.conf') || {
             dialog --msgbox "$dir has no configuration file (*.cnf)." 7 64
             return 1; }
-        # TK4- needs the Hercules it brings along and a start script (see its
-        # file "mvs"): with ours, MVS stops during the start
+        # TK4- potřebuje Hercules, který si přináší, a startovací skript (viz jeho
+        # soubor "mvs"): s naším se MVS při startu zastaví
         # shellcheck disable=SC2016
         openvt -c 3 -- /bin/sh -c '
             cd "$1" || exit
@@ -113,11 +113,11 @@ run_hercules() {
 
 # --- Hatari: Atari ST/STE/TT/Falcon --------------------------------------------
 
-# F12 = settings (machine, disks, TOS). Saved ones are used from then on.
+# F12 = nastavení (stroj, disky, TOS). Uložené se od té doby používá.
 run_hatari() {
     mkdir -p "$ATARI/hd"
     set -- --configfile "$ATARI/hatari.cfg" --fullscreen --confirm-quit off
-    # Hatari insists that the file exists; an empty one = nothing saved yet
+    # Hatari trvá na tom, že soubor existuje; prázdný = zatím nic uloženo
     [ -f "$ATARI/hatari.cfg" ] || : >"$ATARI/hatari.cfg"
     if [ ! -s "$ATARI/hatari.cfg" ]; then
         tos=$(first_file "$ATARI" 'tos.img' '*.rom' 'tos*.img') \

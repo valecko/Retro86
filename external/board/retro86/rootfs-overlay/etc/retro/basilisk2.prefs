@@ -1,5 +1,5 @@
-# Basilisk II settings. ROM and disk images in this directory are found
-# automatically; with a "disk" or "cdrom" line here, only those are used.
+# Nastavení Basilisku II. ROM a image disků v tomto adresáři se najdou
+# samy; je-li tu řádek "disk" nebo "cdrom", použijí se jen ty uvedené.
 screen dga/1024/768
 ramsize 67108864
 modelid 14
@@ -8,7 +8,7 @@ fpu true
 jit true
 jitfpu true
 jitcachesize 8192
-# Without these two, the JIT crashes while System 7.5 starts
+# Bez těchto dvou voleb JIT spadne při startu System 7.5
 jitinline false
 jitlazyflush false
 extfs /data/mac/share

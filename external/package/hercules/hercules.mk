@@ -11,8 +11,8 @@ HERCULES_LICENSE = QPL-1.0
 HERCULES_LICENSE_FILES = COPYRIGHT
 HERCULES_DEPENDENCIES = bzip2 zlib
 
-# Buildroot's libtool patch does not fit this version. Without it, "make install"
-# links the libraries again, against /usr/lib of the build machine: skip that.
+# Patch libtoolu z Buildrootu na tuto verzi nesedí. Bez něj "make install"
+# knihovny linkuje znovu, proti /usr/lib sestavovacího stroje: to vynechat.
 HERCULES_LIBTOOL_PATCH = NO
 define HERCULES_NO_RELINK
 	$(SED) 's/need_relink=yes/need_relink=no/' $(@D)/autoconf/ltmain.sh
@@ -27,7 +27,7 @@ HERCULES_CONF_OPTS = \
 	--enable-cckd-bzip2=yes \
 	--enable-het-bzip2=yes
 
-# The Hercules inside TK4- asks for the library under this name
+# Hercules uvnitř TK4- chce knihovnu pod tímto názvem
 define HERCULES_BZIP2_NAME
 	ln -sf libbz2.so.1.0 $(TARGET_DIR)/usr/lib/libbz2.so.1
 endef

@@ -9,8 +9,8 @@ IIR1_SITE = $(call github,berndporr,iir1,$(IIR1_VERSION))
 IIR1_LICENSE = MIT
 IIR1_LICENSE_FILES = COPYING
 IIR1_INSTALL_STAGING = YES
-# test/ and demo/ are always built (small, not installed)
-# CMakeLists.txt asks for CMake < 3.5, which CMake 4 refuses
+# test/ a demo/ se sestavují vždy (malé, neinstalují se)
+# CMakeLists.txt chce CMake < 3.5, což CMake 4 odmítá
 IIR1_CONF_OPTS = -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 
 $(eval $(cmake-package))

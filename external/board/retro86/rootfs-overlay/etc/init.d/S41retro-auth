@@ -1,6 +1,6 @@
 #!/bin/sh
-# Sets the password from retro.conf for root and retro (console, SSH, FTP).
-# /etc lives in the RAM overlay, so this runs on every boot.
+# Nastaví heslo z retro.conf pro root a retro (konzole, SSH, FTP).
+# /etc je v overlay v RAM, takže se to dělá při každém startu.
 . /etc/retro/lib.sh
 retro_load_conf
 

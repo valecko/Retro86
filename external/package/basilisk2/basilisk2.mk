@@ -4,7 +4,7 @@
 #
 ################################################################################
 
-# Same source tree as sheepshaver.mk
+# Stejný strom zdrojů jako sheepshaver.mk
 BASILISK2_VERSION = 1087827042c35d83b0098dd44c6bb04d92791519
 BASILISK2_SITE = $(call github,kanjitalk755,macemu,$(BASILISK2_VERSION))
 BASILISK2_SOURCE = macemu-$(BASILISK2_VERSION).tar.gz
@@ -18,7 +18,7 @@ BASILISK2_CONF_OPTS = \
 	--enable-sdl-video --enable-sdl-audio --enable-jit-compiler \
 	--without-gtk --without-esd --without-mon --without-x
 
-# configure runs small programs for these; the answers for Linux on x86-64
+# configure pro tyto testy spouští malé programy; odpovědi pro Linux na x86-64
 BASILISK2_CONF_ENV = \
 	ac_cv_have_byte_bitfields=yes \
 	ac_cv_vm_protect_works=yes \

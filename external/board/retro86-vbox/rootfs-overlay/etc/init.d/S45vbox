@@ -1,11 +1,11 @@
 #!/bin/sh
-# VirtualBox host drivers and directories on /data
+# Ovladače VirtualBoxu pro hostitele a adresáře na /data
 case "$1" in
     start)
         modprobe vboxdrv 2>/dev/null || echo "VirtualBox: vboxdrv did not load (see dmesg)"
         modprobe -a vboxnetflt vboxnetadp 2>/dev/null
         mkdir -p /data/virtualbox/vms /data/virtualbox/config /data/virtualbox/iso
-        # Directories of the other Retro86 images, if nothing is in them
+        # Adresáře ostatních image Retro86, pokud v nich nic není
         rmdir /data/86box/vms /data/86box/roms /data/86box /data/dosbox 2>/dev/null
         ;;
     stop)

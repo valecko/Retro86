@@ -1,29 +1,29 @@
-# On top of board/retro86/linux.fragment, for Linux 5.4 and VirtualBox 5.2 on
-# the OptiPlex 320 (Radeon Xpress 200, ATI south bridge) and 330 (Intel G31).
+# Doplněk k board/retro86/linux.fragment pro Linux 5.4 a VirtualBox 5.2 na
+# OptiPlexu 320 (Radeon Xpress 200, jižní můstek ATI) a 330 (Intel G31).
 
-# VirtualBox raw mode: no page table isolation, ordinary preemption
+# Raw mode VirtualBoxu: bez izolace tabulek stránek, běžná preempce
 # CONFIG_PAGE_TABLE_ISOLATION is not set
 # CONFIG_PREEMPT is not set
 CONFIG_PREEMPT_VOLUNTARY=y
 CONFIG_MODULES=y
 CONFIG_MODULE_UNLOAD=y
 
-# The new defaults use the emulated UMIP/LA57 paths; keep the kernel plain
+# Nová výchozí nastavení používají emulované cesty UMIP/LA57; jádro nechat prosté
 # CONFIG_X86_5LEVEL is not set
 # CONFIG_HYPERVISOR_GUEST is not set
 # CONFIG_KVM is not set
 
-# OptiPlex 320: Broadcom BCM4401 LAN, ATI SATA/IDE
+# OptiPlex 320: síť Broadcom BCM4401, SATA/IDE ATI
 CONFIG_B44=m
 CONFIG_SATA_SIL=y
 CONFIG_PATA_ATIIXP=y
 CONFIG_ATA_GENERIC=y
 
-# Bridged and host-only networking
+# Síť v režimu bridged a host-only
 CONFIG_TUN=m
 CONFIG_BRIDGE=m
 
-# Not in this kernel's console: keep a framebuffer before the GPU driver loads
+# Není v konzoli tohoto jádra: zachovat framebuffer do načtení ovladače grafiky
 CONFIG_FB=y
 CONFIG_FB_VESA=y
 CONFIG_VGA_CONSOLE=y

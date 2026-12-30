@@ -1,7 +1,7 @@
 #!/bin/sh
-# Picture diagnostics for a running Retro86. Copy to \\<IP>\data\ and run
-# in the menu's "Command line":   sh /data/obraz-test.sh
-# Then type "exit" and start 86Box. Results are in \\<IP>\data\log\
+# Diagnostika obrazu na běžícím Retro86. Zkopírujte do \\<IP>\data\ a v menu
+# "Command line" spusťte:   sh /data/obraz-test.sh
+# Potom napište "exit" a spusťte 86Box. Výsledky jsou v \\<IP>\data\log\
 FB=${FB:-/dev/fb0}
 SYS=${SYS:-/sys/class/graphics/fb0}
 OUT=${OUT:-/data/log}
@@ -21,17 +21,17 @@ STRIDE=$(cat "$SYS/stride")
 
 BAND=$((H / 4 * STRIDE))
 pattern() {
-    # 1: black/white columns 1 px wide   2: columns 2 px wide
+    # 1: černobílé sloupce široké 1 px   2: sloupce široké 2 px
     yes aaaabbb | tr 'ab\n' '\000\377\377' | head -c "$BAND"
     yes aaaaaaaabbbbbbb | tr 'ab\n' '\000\377\377' | head -c "$BAND"
-    # 3: rows 1 px high
+    # 3: řádky vysoké 1 px
     i=0
     while [ $i -lt $((H / 8)) ]; do
         head -c "$STRIDE" /dev/zero
         tr '\000' '\377' </dev/zero | head -c "$STRIDE"
         i=$((i + 1))
     done
-    # 4: red/black columns 1 px wide (bytes B G R X)
+    # 4: červenočerné sloupce široké 1 px (bajty B G R X)
     yes aabaaaa | tr 'ab\n' '\000\377\000' | head -c "$BAND"
 }
 pattern >"$OUT/test-pattern.raw" 2>/dev/null
@@ -43,7 +43,7 @@ sleep "$WAIT"
 head -c "$SIZE" "$FB" >"$OUT/test-readback.raw"
 clear
 
-# What is in the framebuffer while 86Box runs
+# Co je ve framebufferu, když běží 86Box
 ( for t in 1 2 3 4; do
       sleep 30
       head -c $((H * STRIDE)) "$FB" >"$OUT/fb-$t.raw"

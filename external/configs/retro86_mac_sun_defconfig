@@ -1,26 +1,26 @@
-# Retro86 Mac + Sun - Basilisk II, SheepShaver, Mini vMac and QEMU for SPARC
-# Built with: .\build.ps1 -Profile mac-sun
-# No Mesa, no OpenGL, no compositor: SDL2 draws straight into /dev/fb0
-# (patches-mac-sun/sdl2, used by this image only).
-# Shares the board files (rootfs-overlay, GRUB, image layout) with the 86Box
-# image; the launcher shows only the emulators that are installed.
+# Retro86 Mac + Sun - Basilisk II, SheepShaver, Mini vMac a QEMU pro SPARC
+# Sestavení: .\build.ps1 -Profile mac-sun
+# Bez Mesy, OpenGL a kompozitoru: SDL2 kreslí přímo do /dev/fb0
+# (patches-mac-sun/sdl2, používá jen tento image).
+# Soubory desky (rootfs-overlay, GRUB, rozvržení image) sdílí s image
+# pro 86Box; launcher ukáže jen emulátory, které jsou nainstalované.
 
-# ---- Architecture / toolchain ---------------------------------------------
-# Core 2 as in the 86Box image (OptiPlex 330)
+# ---- Architektura / toolchain ---------------------------------------------
+# Core 2 jako v image pro 86Box (OptiPlex 330)
 BR2_x86_64=y
 BR2_x86_core2=y
 BR2_TOOLCHAIN_EXTERNAL=y
 BR2_TOOLCHAIN_EXTERNAL_BOOTLIN=y
 BR2_TOOLCHAIN_EXTERNAL_BOOTLIN_X86_64_GLIBC_STABLE=y
 
-# ---- Build ------------------------------------------------------------------
+# ---- Sestavení --------------------------------------------------------------
 BR2_DL_DIR="/work/dl"
 BR2_CCACHE=y
 BR2_CCACHE_DIR="/work/ccache"
 BR2_OPTIMIZE_2=y
 BR2_GLOBAL_PATCH_DIR="$(BR2_EXTERNAL_RETRO86_PATH)/patches-mac-sun"
 
-# ---- System -----------------------------------------------------------------
+# ---- Systém -----------------------------------------------------------------
 BR2_TARGET_GENERIC_HOSTNAME="retro86"
 BR2_TARGET_GENERIC_ISSUE="Retro86 Mac + Sun"
 BR2_TARGET_GENERIC_ROOT_PASSWD="retro"
@@ -31,22 +31,22 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/rootfs-overlay"
 BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/post-build.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/post-image.sh"
 
-# ---- Kernel -------------------------------------------------------------------
+# ---- Jádro --------------------------------------------------------------------
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_USE_ARCH_DEFAULT_CONFIG=y
 BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/linux.fragment"
 BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
 
-# The Intel GMA needs no firmware; r8169 (Realtek LAN) loads some for a few chips
+# Intel GMA firmware nepotřebuje; r8169 (síť Realtek) ho načítá pro pár čipů
 BR2_PACKAGE_LINUX_FIRMWARE=y
 BR2_PACKAGE_LINUX_FIRMWARE_RTL_8169=y
 
-# ---- Graphics: SDL2 on the framebuffer ------------------------------------------
+# ---- Grafika: SDL2 na framebufferu ----------------------------------------------
 BR2_PACKAGE_SDL2=y
 BR2_PACKAGE_RETRO_SDL2_FBDEV=y
 
-# ---- Sound ----------------------------------------------------------------------
+# ---- Zvuk -----------------------------------------------------------------------
 BR2_PACKAGE_ALSA_LIB=y
 BR2_PACKAGE_ALSA_UTILS=y
 BR2_PACKAGE_ALSA_UTILS_ALSACTL=y
@@ -54,11 +54,11 @@ BR2_PACKAGE_ALSA_UTILS_ALSAMIXER=y
 BR2_PACKAGE_ALSA_UTILS_AMIXER=y
 BR2_PACKAGE_ALSA_UTILS_APLAY=y
 
-# ---- Emulators ------------------------------------------------------------------
+# ---- Emulátory ------------------------------------------------------------------
 BR2_PACKAGE_BASILISK2=y
 BR2_PACKAGE_SHEEPSHAVER=y
 BR2_PACKAGE_MINIVMAC=y
-# QEMU: 32-bit SPARC only (SPARCstation 5/20), pure emulation
+# QEMU: jen 32bitový SPARC (SPARCstation 5/20), čistá emulace
 BR2_PACKAGE_QEMU=y
 BR2_PACKAGE_QEMU_SYSTEM=y
 # BR2_PACKAGE_QEMU_SYSTEM_KVM is not set
@@ -70,7 +70,7 @@ BR2_PACKAGE_QEMU_TOOLS=y
 BR2_PACKAGE_QEMU_CHOOSE_TARGETS=y
 BR2_PACKAGE_QEMU_TARGET_SPARC=y
 
-# ---- Tools (launcher, data partition) ------------------------------------------
+# ---- Nástroje (launcher, datový oddíl) -----------------------------------------
 BR2_PACKAGE_RETRO_GAMMA=y
 BR2_PACKAGE_DIALOG=y
 BR2_PACKAGE_UTIL_LINUX=y
@@ -82,18 +82,18 @@ BR2_PACKAGE_HOST_E2FSPROGS=y
 BR2_PACKAGE_BTRFS_PROGS=y
 BR2_PACKAGE_EXFATPROGS=y
 
-# ---- Network: DHCP (busybox udhcpc), Samba (ksmbd in the kernel), FTP (busybox)
+# ---- Síť: DHCP (busybox udhcpc), Samba (ksmbd v jádře), FTP (busybox)
 BR2_PACKAGE_KSMBD_TOOLS=y
 BR2_PACKAGE_DROPBEAR=y
 BR2_PACKAGE_DROPBEAR_DISABLE_REVERSEDNS=y
 BR2_PACKAGE_BUSYBOX_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/busybox.fragment"
 
-# ---- Root filesystem: squashfs (read-only, mounted from a file on RETRO_BOOT) --
+# ---- Kořenový souborový systém: squashfs (jen pro čtení, ze souboru na RETRO_BOOT) --
 BR2_TARGET_ROOTFS_SQUASHFS=y
 BR2_TARGET_ROOTFS_SQUASHFS4_ZSTD=y
 # BR2_TARGET_ROOTFS_TAR is not set
 
-# ---- Bootloader: GRUB for both BIOS and UEFI ------------------------------------
+# ---- Zavaděč: GRUB pro BIOS i UEFI ----------------------------------------------
 BR2_TARGET_GRUB2=y
 BR2_TARGET_GRUB2_I386_PC=y
 BR2_TARGET_GRUB2_X86_64_EFI=y
@@ -103,7 +103,7 @@ BR2_TARGET_GRUB2_BUILTIN_MODULES_EFI="boot linux fat part_msdos part_gpt normal 
 BR2_TARGET_GRUB2_BUILTIN_CONFIG_PC="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/grub-embed.cfg"
 BR2_TARGET_GRUB2_BUILTIN_CONFIG_EFI="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/grub-embed.cfg"
 
-# ---- Host tools for building the image -------------------------------------------
+# ---- Nástroje hostitele pro sestavení image --------------------------------------
 BR2_PACKAGE_HOST_GENIMAGE=y
 BR2_PACKAGE_HOST_DOSFSTOOLS=y
 BR2_PACKAGE_HOST_MTOOLS=y

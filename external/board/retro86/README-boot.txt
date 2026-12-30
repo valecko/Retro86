@@ -1,12 +1,12 @@
-Retro86 - RETRO_BOOT partition
-==============================
+Retro86 - oddíl RETRO_BOOT
+==========================
 
-retro.conf              configuration (autostart, sound, data partition)
-boot/grub/grub.cfg      boot menu (timeout, kernel parameters)
-boot/rootfs.squashfs    the whole system (read-only)
-boot/rootfs.squashfs.old  previous version (optional, for going back)
+retro.conf              nastavení (autostart, zvuk, datový oddíl)
+boot/grub/grub.cfg      startovací menu (prodleva, parametry jádra)
+boot/rootfs.squashfs    celý systém (jen pro čtení)
+boot/rootfs.squashfs.old  předchozí verze (nepovinná, pro návrat zpět)
 
-Updating the system: rename rootfs.squashfs to rootfs.squashfs.old
-and copy the new one in (bzImage and initrd.gz too if they changed).
+Aktualizace systému: rootfs.squashfs přejmenujte na rootfs.squashfs.old
+a nakopírujte nový (i bzImage a initrd.gz, pokud se změnily).
 
-Your data (VMs, ROMs, games) is on the second partition, RETRO_DATA (ext4).
+Vaše data (virtuální stroje, ROM, hry) jsou na druhém oddílu RETRO_DATA (ext4).

@@ -14,8 +14,8 @@
 	extra-cmake-modules wayland wayland-protocols \
 	sdl2 freetype libpng slirp libsndfile openal
 
-# Qt6 interface. Linguist (lrelease) runs on the host; ECM lives in staging
-# and enables the Wayland mouse capture.
+# Rozhraní Qt6. Linguist (lrelease) běží na hostiteli; ECM je ve staging
+# a zapíná zachycení myši ve Waylandu.
 86BOX_CONF_OPTS = \
 	-DQT=ON \
 	-DUSE_QT6=ON \

@@ -1,9 +1,9 @@
-# Applied on top of arch/x86/configs/x86_64_defconfig.
-# Anything needed before the root is mounted is built in (=y), so the
-# initramfs needs no modules. GPU, sound and input drivers are modules,
-# loaded by eudev from the squashfs, where /lib/firmware also lives.
+# Použije se navrch k arch/x86/configs/x86_64_defconfig.
+# Vše potřebné před připojením kořene je zabudované v jádře (=y), takže
+# initramfs nepotřebuje moduly. Ovladače grafiky, zvuku a vstupu jsou moduly,
+# načítá je eudev ze squashfs, kde je i /lib/firmware.
 
-# --- Boot: initramfs, squashfs-in-file, overlay ---
+# --- Start: initramfs, squashfs v souboru, overlay ---
 CONFIG_BLK_DEV_INITRD=y
 CONFIG_RD_GZIP=y
 CONFIG_DEVTMPFS=y
@@ -23,14 +23,14 @@ CONFIG_EXT4_FS=y
 CONFIG_BTRFS_FS=y
 CONFIG_EXFAT_FS=y
 
-# --- Network: OptiPlex 330/360 = Broadcom (tg3), 780 = Intel 82567 (e1000e)
+# --- Síť: OptiPlex 330/360 = Broadcom (tg3), 780 = Intel 82567 (e1000e)
 CONFIG_NETDEVICES=y
 CONFIG_ETHERNET=y
 CONFIG_TIGON3=m
 CONFIG_E1000E=m
 CONFIG_E1000=m
 CONFIG_R8169=m
-# Atheros LAN (Zotac ZBOX and other Atom nettops)
+# Síť Atheros (Zotac ZBOX a další malé počítače s Atomem)
 CONFIG_ATL1C=m
 CONFIG_ATL1E=m
 CONFIG_ALX=m
@@ -38,11 +38,11 @@ CONFIG_VIRTIO_NET=m
 CONFIG_USB_USBNET=m
 CONFIG_USB_NET_AX88179_178A=m
 CONFIG_USB_RTL8152=m
-# Samba server in the kernel (ksmbd)
+# Samba server v jádře (ksmbd)
 CONFIG_SMB_SERVER=m
 # CONFIG_SMB_SERVER_SMBDIRECT is not set
 
-# --- Storage controllers (built in) ---
+# --- Řadiče disků (zabudované) ---
 CONFIG_ATA=y
 CONFIG_SATA_AHCI=y
 CONFIG_ATA_PIIX=y
@@ -63,7 +63,7 @@ CONFIG_MMC_SDHCI_PCI=y
 CONFIG_VIRTIO_PCI=y
 CONFIG_VIRTIO_BLK=y
 
-# --- Graphics ---
+# --- Grafika ---
 CONFIG_DRM=y
 CONFIG_DRM_FBDEV_EMULATION=y
 CONFIG_DRM_SIMPLEDRM=y
@@ -80,7 +80,7 @@ CONFIG_DRM_BOCHS=m
 CONFIG_DRM_VMWGFX=m
 # CONFIG_LOGO is not set
 
-# --- Sound ---
+# --- Zvuk ---
 CONFIG_SOUND=y
 CONFIG_SND=y
 CONFIG_SND_PCM=y
@@ -98,9 +98,9 @@ CONFIG_SND_SEQUENCER=m
 CONFIG_SND_RAWMIDI=m
 CONFIG_SND_INTEL8X0=m
 
-# --- Input: keyboard, mouse, gamepads ---
+# --- Vstup: klávesnice, myš, gamepady ---
 CONFIG_INPUT_EVDEV=y
-# /dev/input/mice for SDL 1.2 on the framebuffer (DOSBox 0.74-3 image)
+# /dev/input/mice pro SDL 1.2 na framebufferu (image s DOSBoxem 0.74-3)
 CONFIG_INPUT_MOUSEDEV=y
 CONFIG_INPUT_MOUSEDEV_PSAUX=y
 CONFIG_HID=y
@@ -116,7 +116,7 @@ CONFIG_HID_NINTENDO=m
 CONFIG_HID_LOGITECH=m
 CONFIG_HID_MICROSOFT=m
 
-# --- Faster boot, less noise ---
+# --- Rychlejší start, méně výpisů ---
 # CONFIG_DEBUG_INFO is not set
 # CONFIG_DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT is not set
 CONFIG_DEBUG_INFO_NONE=y
@@ -129,5 +129,5 @@ CONFIG_PREEMPT=y
 CONFIG_HZ_1000=y
 CONFIG_PRINTK_TIME=y
 
-# /dev/fb0: 86Box output (cage CAGE_FBDEV) and DOSBox 0.74-3 (SDL fbcon)
+# /dev/fb0: výstup 86Boxu (cage CAGE_FBDEV) a DOSBox 0.74-3 (SDL fbcon)
 CONFIG_FB_DEVICE=y

@@ -1,5 +1,5 @@
-# SheepShaver settings. ROM and disk images in this directory are found
-# automatically; with a "disk" or "cdrom" line here, only those are used.
+# Nastavení SheepShaveru. ROM a image disků v tomto adresáři se najdou
+# samy; je-li tu řádek "disk" nebo "cdrom", použijí se jen ty uvedené.
 screen dga/1024/768
 ramsize 134217728
 jit true

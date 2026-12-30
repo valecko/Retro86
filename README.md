@@ -129,6 +129,7 @@ DOSBox. Built for Core 2.
   NetBSD/sparc boot; Solaris 2.2 does not.
 - *Sun SPARC: create a machine* asks for a name and a disk size (qcow2). QEMU has no sound for SPARC.
 - **Ctrl+Alt+Backspace** asks the emulator to quit, a second press within 10 seconds ends it.
+- Mouse: accelerated by the SDL2 patch, `MOUSE_SPEED` in `retro.conf` sets how much (1 = off).
 - Picture: SDL2 draws straight into `/dev/fb0` (its `evdev` driver, extended by
   `external/patches-mac-sun/sdl2`). Only this image uses that patch directory; DOSBox Staging in
   `retro86.img` keeps the unmodified SDL2.

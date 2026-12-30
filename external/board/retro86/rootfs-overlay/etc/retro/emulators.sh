@@ -9,9 +9,15 @@ SPARC=/data/sparc
 # Log: \\<IP>\data\log\<name>.log
 on_fb() {
     name=$1; shift
+    # MOUSE_SPEED in retro.conf: 1 to 10, 1 = no acceleration
+    case "$MOUSE_SPEED" in
+        [1-9]|[1-9].[0-9]|10) speed=$MOUSE_SPEED ;;
+        *) speed=3 ;;
+    esac
     clear
     (
         export SDL_VIDEODRIVER=evdev SDL_FBDEV=/dev/fb0
+        export SDL_EVDEV_MOUSE_SPEED=$speed
         export SDL_RENDER_DRIVER=software SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS=0
         exec "$@"
     ) >"$LOG" 2>&1

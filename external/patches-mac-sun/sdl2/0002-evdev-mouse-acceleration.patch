@@ -1,0 +1,109 @@
+Mouse acceleration in the evdev input (SDL_EVDEV_MOUSE_SPEED)
+
+evdev delivers the raw motion of the mouse, and there is no X server or
+compositor to accelerate it: the pointer is slow in the emulators.
+Off unless the variable is set.
+
+diff -ur a/src/core/linux/SDL_evdev.c b/src/core/linux/SDL_evdev.c
+--- a/src/core/linux/SDL_evdev.c
++++ b/src/core/linux/SDL_evdev.c
+@@ -47,6 +47,10 @@
+ #include "../../core/linux/SDL_udev.h"
+ 
+ /* These are not defined in older Linux kernel headers */
++#ifndef input_event_sec
++#define input_event_sec  time.tv_sec
++#define input_event_usec time.tv_usec
++#endif
+ #ifndef SYN_DROPPED
+ #define SYN_DROPPED 3
+ #endif
+@@ -105,6 +109,8 @@
+     SDL_bool high_res_hwheel;
+     SDL_bool relative_mouse;
+     int mouse_x, mouse_y;
++    double accel_time;           /* last motion in ms */
++    double accel_x, accel_y;     /* parts of a pixel not sent yet */
+     int mouse_wheel, mouse_hwheel;
+     int min_x, max_x, range_x;
+     int min_y, max_y, range_y;
+@@ -145,6 +151,71 @@
+     SDL_BUTTON_X2 + 3  /*  BTN_TASK        0x117 */
+ };
+ 
++/* Mouse acceleration: SDL_EVDEV_MOUSE_SPEED = how many times farther the pointer
++   goes when the mouse moves fast (1 to 10, unset or 1 = off). Slow motion stays
++   1:1, so that small targets can be hit. The speed comes from the kernel's time
++   stamps: a busy emulator reads several reports at once. */
++#define ACCEL_SLOW 0.15 /* counts per ms: up to here 1:1 */
++#define ACCEL_FAST 1.2  /* counts per ms: from here the full speed */
++
++static double SDL_EVDEV_MouseSpeed(void)
++{
++    static double speed = 0.0;
++
++    if (speed == 0.0) {
++        const char *env = SDL_getenv("SDL_EVDEV_MOUSE_SPEED");
++        speed = env ? SDL_atof(env) : 1.0;
++        if (!(speed >= 1.0)) {
++            speed = 1.0;
++        } else if (speed > 10.0) {
++            speed = 10.0;
++        }
++    }
++    return speed;
++}
++
++static int SDL_EVDEV_AccelerateAxis(int value, double gain, double *rest)
++{
++    int result;
++
++    if ((value > 0 && *rest < 0.0) || (value < 0 && *rest > 0.0)) {
++        *rest = 0.0; /* the direction has changed */
++    }
++    *rest += value * gain;
++    result = (int)*rest;
++    *rest -= result;
++    return result;
++}
++
++static void SDL_EVDEV_AccelerateMouse(SDL_evdevlist_item *item, double now)
++{
++    const double speed = SDL_EVDEV_MouseSpeed();
++    double ms, v, gain;
++
++    if (speed <= 1.0) {
++        return;
++    }
++    /* After a pause the time says nothing about the speed: count with the
++       usual 8 ms of a USB mouse. */
++    ms = now - item->accel_time;
++    item->accel_time = now;
++    if (ms <= 0.0 || ms > 40.0) {
++        ms = 8.0;
++    } else if (ms < 1.0) {
++        ms = 1.0;
++    }
++    v = SDL_sqrt((double)item->mouse_x * item->mouse_x + (double)item->mouse_y * item->mouse_y) / ms;
++    if (v <= ACCEL_SLOW) {
++        gain = 1.0;
++    } else if (v >= ACCEL_FAST) {
++        gain = speed;
++    } else {
++        gain = 1.0 + (speed - 1.0) * (v - ACCEL_SLOW) / (ACCEL_FAST - ACCEL_SLOW);
++    }
++    item->mouse_x = SDL_EVDEV_AccelerateAxis(item->mouse_x, gain, &item->accel_x);
++    item->mouse_y = SDL_EVDEV_AccelerateAxis(item->mouse_y, gain, &item->accel_y);
++}
++
+ static int SDL_EVDEV_SetRelativeMouseMode(SDL_bool enabled)
+ {
+     /* Mice already send relative events through this interface */
+@@ -485,6 +556,7 @@
+                         /* Send mouse axis changes together to ensure consistency and reduce event processing overhead */
+                         if (item->relative_mouse) {
+                             if (item->mouse_x != 0 || item->mouse_y != 0) {
++                                SDL_EVDEV_AccelerateMouse(item, events[i].input_event_sec * 1000.0 + events[i].input_event_usec / 1000.0);
+                                 SDL_SendMouseMotion(mouse->focus, (SDL_MouseID)item->fd, item->relative_mouse, item->mouse_x, item->mouse_y);
+                                 item->mouse_x = item->mouse_y = 0;
+                             }

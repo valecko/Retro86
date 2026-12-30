@@ -1,94 +1,112 @@
-# Notes for Claude
+# Pokyny pro Claude
 
-## Builds for the owner always contain all ROMs and the needed disk images
+## Sestavení pro vlastníka vždy obsahuje všechny ROM a potřebné image disků
 
-- Every image built for the owner of this project must work right after writing it to a disk: it
-  contains **all ROMs** and **all necessary system disks / CD images** for the emulators in that
-  profile. Do not hand over an image with "copy the ROM yourself" steps if the file is available.
-- The files belong in `media/<profile>/` (profile name as in `scripts/br.sh`, e.g. `media/mac-sun/`).
-  Its contents become `/data` in the image, so use the same layout as on the data partition
-  (`mac/basilisk2/ROM`, `sparc/<name>/...`). See `external/board/retro86/post-image.sh`.
-- A profile with `media/` needs `BR2_PACKAGE_E2FSPROGS_RESIZE2FS=y` and
-  `BR2_PACKAGE_HOST_E2FSPROGS=y` in its defconfig.
-- Source of ROMs and disks: `D:\Emulators\`. Copy from there, never move or change the originals.
-- `mac-sun`: Mini vMac = System 7.5.5 + 7.0.1; Basilisk II = Quadra 605 ROM + a 500 MB disk made from
-  the Mini vMac one (without the "General Controls" panel and "Backdrop", which stop it on a Quadra);
-  SheepShaver = installed Mac OS 9.0.4; Sun = Solaris 2.6, SunOS 4.1.4 (`D:\Emulators\Sun\`), NetBSD.
-- When something is missing, say exactly which file, and ask before downloading it.
-- The 86Box ROM set is already part of the `full` profile (`external/package/86box-roms`).
+- Každý image sestavený pro vlastníka projektu musí fungovat hned po zapsání na disk: obsahuje
+  **všechny ROM** a **všechny potřebné systémové disky a image CD** pro emulátory daného profilu.
+  Nepředávej image s postupem „ROM si nakopírujte sám“, když je soubor k dispozici.
+- Soubory patří do `media/<profil>/` (název profilu jako v `scripts/br.sh`, např. `media/mac-sun/`).
+  Obsah se v image stane adresářem `/data`, proto použij stejné uspořádání jako na datovém oddílu
+  (`mac/basilisk2/ROM`, `sparc/<název>/...`). Viz `external/board/retro86/post-image.sh`.
+- Profil s `media/` potřebuje v defconfigu `BR2_PACKAGE_E2FSPROGS_RESIZE2FS=y` a
+  `BR2_PACKAGE_HOST_E2FSPROGS=y`.
+- Zdroj ROM a disků: `D:\Emulators\`. Odtud jen kopíruj, originály nikdy nepřesouvej ani neměň.
+- `mac-sun`: Mini vMac = System 7.5.5 + 7.0.1; Basilisk II = ROM z Quadry 605 + disk 500 MB vytvořený
+  z disku pro Mini vMac (bez panelu „General Controls“ a „Backdrop“, které ho na Quadře zastaví);
+  SheepShaver = nainstalovaný Mac OS 9.0.4; Sun = Solaris 2.6, SunOS 4.1.4 (`D:\Emulators\Sun\`), NetBSD.
+- Když něco chybí, řekni přesně který soubor a před stažením se zeptej.
+- Sada ROM pro 86Box už je součástí profilu `full` (`external/package/86box-roms`).
 
-## Never publish them
+## Nikdy je nezveřejňuj
 
-- ROMs, system disks and images that contain them are copyrighted and for the owner's own use only.
-  `media/`, `images/` and `*.rom` are in `.gitignore`: never commit, push, or attach them to a
-  release. The repository has a GitHub remote.
-- A build without `media/<profile>/` gives an image without them; that is the variant for others.
+- ROM, systémové disky a image, které je obsahují, chrání autorské právo a jsou jen pro vlastní
+  potřebu vlastníka. `media/`, `images/` a `*.rom` jsou v `.gitignore`: nikdy je necommituj, neposílej
+  na server ani nepřikládej k vydání. Repozitář má vzdálenou kopii na GitHubu.
+- Sestavení bez `media/<profil>/` dá image bez nich; to je varianta pro ostatní.
 
-## Language
+## Jazyk
 
-- Answer the user in Czech.
-- Everything in the repository is in English: code, comments, on-screen texts, docs, commit messages.
-  The menu and other console texts are ASCII only.
+- Uživateli odpovídej česky.
+- **Česky** (s diakritikou, UTF-8): komentáře, dokumentace a zprávy commitů. Platí jen pro vlastní
+  soubory projektu.
+- **Převzaté soubory se nepřekládají.** Patří k nim i patche cizích programů (`*.patch`) včetně
+  hlaviček a komentářů v nich: ty zůstávají anglicky.
+- **Anglicky** je samotný kód: názvy proměnných, funkcí a souborů, texty vypisované na obrazovku, menu,
+  chybové hlášky a nápovědy v `Config.in`. Texty na konzoli jen v ASCII, její font nemá diakritiku.
 
-## Folders
+## Složky
 
-- Work in `D:\Sources\CPP\86box` (branch `main`) and `D:\Sources\CPP\86box-core2` (worktree, branch
-  `core2`) without asking. `D:\Emulators\` is read-only. Ask before using any other folder.
-- Temporary output (raw dumps, screenshots, unpacked archives) goes to the scratchpad, not to the
-  project root.
-- Prefer PowerShell for commands on Windows. The scripts in the image are POSIX sh (BusyBox).
+- V `D:\Sources\CPP\86box` (větev `main`) a v jejích worktree `D:\Sources\CPP\86box-*` (např.
+  `86box-core2`, větev `core2`) pracuj bez ptaní. `D:\Emulators\` je jen pro čtení. Na jakoukoli jinou
+  složku se zeptej.
+- Dočasné výstupy (dumpy, snímky obrazovky, rozbalené archivy) patří do scratchpadu, ne do kořene
+  projektu.
+- Ve Windows používej přednostně PowerShell. Skripty v image jsou POSIX sh (BusyBox).
 
-## Several sessions at once
+## Dokumenty podle projektů
 
-- Run `git status` before you start. Uncommitted changes you did not make belong to another session:
-  do not commit, revert or reformat them. If they are in the part you need to change, stop and ask.
-- Files that almost every session changes: `README.md`, `CLAUDE.md`, `TODO.md`, `TESTS.md`,
-  `scripts/br.sh`, `build.ps1`, `external/Config.in`, and in `external/board/retro86/`: `retro.conf`,
-  `linux.fragment`, `post-build.sh`, `post-image.sh`, `rootfs-overlay/`. Look at `git diff` of the
-  file first, add or change only your own lines, and commit them at once, separately (no need to ask).
-- `external/board/retro86/` is shared by the profiles: a change there needs a look at all of them.
-- One build per profile at a time (same output directory in the `retro86-work` volume). Give the
-  container a unique name, and never stop or remove containers, images or volumes of others.
+- Projekt = emulátor nebo jiná ucelená část. Dokumenty mají v názvu jeho jméno malými písmeny a jsou
+  v kořeni repozitáře: `README_<projekt>.md`, `TODO_<projekt>.md`, `TESTS_<projekt>.md`, např.
+  `TODO_hatari.md`, `TESTS_hatari.md`. Stejně se pojmenují i další takové dokumenty.
+- Společné věci (start systému, síť, launcher, grafika, sestavení image) mají jméno `retro86`:
+  `TODO_retro86.md`, `TESTS_retro86.md`.
+- `README.md` zůstává společným úvodem a rozcestníkem. Soubory `TODO.md` a `TESTS.md` bez jména
+  projektu nevytvářej.
 
-## Commits
+## TODO_<projekt>.md
 
-- Commit a larger finished piece of work (new emulator, new feature, refactoring) without asking, once
-  it builds and passes its tests. Ask before committing other small changes.
-- Add files one by one, never `git add -A`. Do not push unless asked.
-- The repository is public: no IP addresses, passwords, keys or photos of the user's machines.
+- Zapisuj všechno nedodělané, nevyzkoušené, rozbité a navržené, s datem, aby na to mohla navázat jiná
+  session. Oddíly: Nové funkce, Chyby, Doporučení, Optimalizace.
+- Hotovou položku odtud odstraň a do `TESTS_<projekt>.md` zapiš, jak se ověřila.
 
-## Testing
+## Testy
 
-- Test an image in QEMU inside Docker, without a window. Ask before starting anything that opens a
-  window on the user's Windows desktop.
-- Say what was tested in QEMU and what on the real machine. QEMU cannot show faults of the real
-  graphics, sound or speed.
-- Ask before writing a disk, restarting a machine or replacing the system on it. `/data` on the
-  machines holds the user's files.
-- Keep every script or tool whose result decided something in `tests/<area>/`, not only in the
-  scratchpad, and describe it in `TESTS.md`: date, purpose, how to run it, result (OK, FAILED,
-  PARTIAL, OBSOLETE), where it ran (QEMU or which machine) and whether to repeat it after changes.
-- Before writing a new test, look in `TESTS.md` for a similar one. After a change, repeat the tests it
-  affects.
+- Image zkoušej v QEMU uvnitř Dockeru, bez okna. Než ve Windows spustíš cokoli, co otevře okno, zeptej
+  se.
+- Řekni, co se zkoušelo v QEMU a co na skutečném stroji. Chyby skutečné grafiky, zvuku a rychlost QEMU
+  neukáže.
+- Zeptej se, než zapíšeš disk, restartuješ stroj nebo na něm vyměníš systém. V `/data` na strojích jsou
+  soubory uživatele.
+- Každý skript nebo nástroj, podle jehož výsledku se o něčem rozhodlo, ulož do `tests/<projekt>/`, ne
+  jen do scratchpadu, a popiš ho v `TESTS_<projekt>.md`: datum, účel, jak se spouští, výsledek (OK,
+  CHYBA, ČÁSTEČNĚ, ZASTARALÉ), kde běžel (QEMU nebo který stroj) a zda ho po změnách opakovat.
+- Před psaním nového testu se podívej do `TESTS_<projekt>.md`, jestli už podobný není. Po změně zopakuj
+  testy, kterých se týká.
 
-## TODO.md
+## Více sessions najednou
 
-- Write down everything unfinished, untested, broken or proposed, with the date, so that another
-  session can pick it up. Sections: New features, Bugs, Recommended, Optimization.
-- When an item is done, remove it from there and record how it was verified in `TESTS.md`.
+- Před začátkem práce spusť `git status`. Necommitnuté změny, které nejsou tvoje, patří jiné session:
+  necommituj je, nevracej ani nepřeformátovávej. Když jsou v části, kterou potřebuješ změnit, zastav
+  se a zeptej se.
+- Soubory, které mění skoro každá session: `README.md`, `CLAUDE.md`, `TODO_retro86.md`,
+  `TESTS_retro86.md`, `scripts/br.sh`, `build.ps1`, `external/Config.in` a v `external/board/retro86/`:
+  `retro.conf`, `linux.fragment`, `post-build.sh`, `post-image.sh`, `rootfs-overlay/`. Nejdřív se
+  podívej na `git diff` souboru, přidej nebo změň jen své řádky a hned je samostatně commitni (bez
+  ptaní).
+- `external/board/retro86/` sdílejí všechny profily: při změně v něm mysli na všechny.
+- Jeden profil smí najednou sestavovat jen jedna session (společný výstupní adresář ve volume
+  `retro86-work`). Kontejneru dej jedinečný název a cizí kontejnery, image ani volume nikdy
+  nezastavuj a nemaž.
 
-## Downloads
+## Commity
 
-- Keep downloaded ROMs, disk images, documentation and source archives in `archive/<emulator>/` under
-  `roms/`, `disks/`, `doc/`, `src/`. What Buildroot downloads by itself stays in its download cache.
-- `archive/` is not in git. Write a `README.md` into each folder with the URL, size, SHA-256 and date
-  of every file, so that it can be downloaded again and checked.
+- Větší hotový celek (nový emulátor, nová funkce, refaktoring) commitni bez ptaní, jakmile jde sestavit
+  a projde testy. Na ostatní malé změny se před commitem zeptej.
+- Soubory přidávej jednotlivě, nikdy `git add -A`. Bez vyzvání nic neposílej na GitHub.
+- Repozitář je veřejný: žádné IP adresy, hesla, klíče ani fotky strojů uživatele.
 
-## Approach
+## Stažené soubory
 
-- State your assumptions. When a request has several meanings or something is unclear, ask instead of
-  choosing silently. If there is a simpler way, say so.
-- Write the least code that solves the problem: no extra features, options or abstractions.
-- Change only what the request needs. Do not improve or reformat code around it, keep its style, and
-  mention unrelated dead code instead of deleting it. Clean up what your own change left unused.
-- Set a checkable goal first (for a bug: reproduce it) and work until it is met.
+- Stažené ROM, image disků, dokumentaci a archivy zdrojových kódů ukládej do `archive/<projekt>/`
+  v podsložkách `roms/`, `disks/`, `doc/`, `src/`. Co si stahuje sám Buildroot, zůstává v jeho cache.
+- `archive/` není v gitu. Do každé složky napiš `README.md` s URL, velikostí, SHA-256 a datem každého
+  souboru, aby šel stáhnout znovu a ověřit.
+
+## Přístup k práci
+
+- Řekni své předpoklady. Když má zadání víc výkladů nebo je něco nejasné, zeptej se a nevybírej potichu.
+  Když existuje jednodušší cesta, řekni to.
+- Piš jen tolik kódu, kolik problém potřebuje: žádné funkce, volby ani abstrakce navíc.
+- Měň jen to, co zadání vyžaduje. Okolní kód nevylepšuj ani nepřeformátovávej, drž se jeho stylu
+  a nesouvisející mrtvý kód zmiň místo mazání. Ukliď po své vlastní změně.
+- Nejdřív si stanov ověřitelný cíl (u chyby: zopakovat ji) a pracuj, dokud není splněný.

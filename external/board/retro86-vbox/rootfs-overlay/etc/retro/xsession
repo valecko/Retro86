@@ -1,7 +1,7 @@
 #!/bin/sh
-# X session started by retro-launcher: xsession [program args...]
+# X session, kterou spouští retro-launcher: xsession [program argumenty...]
 
-# Same resolution as the console: video=WxH in boot/grub/grub.cfg
+# Stejné rozlišení jako konzole: video=WxH v boot/grub/grub.cfg
 mode=$(sed -n 's/.*video=\([0-9]*x[0-9]*\).*/\1/p' /proc/cmdline)
 if [ -n "$mode" ]; then
     for out in $(xrandr | sed -n 's/^\([^ ]*\) connected.*/\1/p'); do

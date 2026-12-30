@@ -1,7 +1,7 @@
-# Retro86 VirtualBox - Dell OptiPlex 320 / 330 without VT-x
-# VirtualBox 5.2 (raw mode) in X. Built with: .\build.ps1 -Profile virtualbox
+# Retro86 VirtualBox - Dell OptiPlex 320 / 330 bez VT-x
+# VirtualBox 5.2 (raw mode) v X. Sestavení: .\build.ps1 -Profile virtualbox
 #
-# Plain x86-64: the 320 also came with a Celeron D or Pentium 4/D (no SSSE3).
+# Obecné x86-64: 320 se dodával i s Celeronem D nebo Pentiem 4/D (bez SSSE3).
 BR2_x86_64=y
 BR2_x86_x86_64=y
 
@@ -23,7 +23,7 @@ BR2_ROOTFS_OVERLAY="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86/rootfs-overlay $(
 BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86-vbox/post-build.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro86-vbox/post-image.sh"
 
-# VirtualBox 5.2 builds with kernels up to about 5.7: 5.4 LTS
+# VirtualBox 5.2 jde sestavit s jádry zhruba do 5.7: 5.4 LTS
 BR2_LINUX_KERNEL=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION=y
 BR2_LINUX_KERNEL_CUSTOM_VERSION_VALUE="5.4.302"
@@ -32,7 +32,7 @@ BR2_LINUX_KERNEL_CONFIG_FRAGMENT_FILES="$(BR2_EXTERNAL_RETRO86_PATH)/board/retro
 BR2_LINUX_KERNEL_NEEDS_HOST_LIBELF=y
 BR2_LINUX_KERNEL_NEEDS_HOST_OPENSSL=y
 BR2_PACKAGE_LINUX_FIRMWARE=y
-# Radeon Xpress 200 (OptiPlex 320) needs R300_cp.bin; the Intel GMA nothing
+# Radeon Xpress 200 (OptiPlex 320) potřebuje R300_cp.bin; Intel GMA nic
 BR2_PACKAGE_LINUX_FIRMWARE_RADEON=y
 BR2_PACKAGE_DEJAVU=y
 BR2_PACKAGE_DEJAVU_SANS=y
@@ -45,7 +45,7 @@ BR2_PACKAGE_ALSA_UTILS_AMIXER=y
 BR2_PACKAGE_ALSA_UTILS_APLAY=y
 BR2_PACKAGE_RETRO_GAMMA=y
 
-# X with software drawing; Mesa only for the libGL that VirtualBox links to
+# X se softwarovým kreslením; Mesa jen kvůli libGL, se kterou je VirtualBox slinkovaný
 BR2_PACKAGE_MESA3D=y
 BR2_PACKAGE_MESA3D_GALLIUM_DRIVER_SOFTPIPE=y
 BR2_PACKAGE_MESA3D_OPENGL_GLX=y
@@ -67,7 +67,7 @@ BR2_PACKAGE_UTIL_LINUX_BINARIES=y
 BR2_PACKAGE_UTIL_LINUX_PARTX=y
 BR2_PACKAGE_E2FSPROGS=y
 BR2_PACKAGE_BTRFS_PROGS=y
-# Linux 5.4 has no SMB server yet: external module
+# Linux 5.4 ještě nemá SMB server: externí modul
 BR2_PACKAGE_KSMBD=y
 BR2_PACKAGE_KSMBD_TOOLS=y
 BR2_PACKAGE_DROPBEAR=y

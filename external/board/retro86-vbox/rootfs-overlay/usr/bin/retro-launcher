@@ -1,6 +1,6 @@
 #!/bin/sh
-# Retro86 VirtualBox launcher on tty1: autostart or menu.
-# Menu text is ASCII only: the kernel console font has no accented glyphs.
+# Launcher Retro86 VirtualBox na tty1: autostart nebo menu.
+# Texty menu jsou jen v ASCII: font konzole jádra nemá znaky s diakritikou.
 . /etc/retro/lib.sh
 retro_load_conf
 retro_env
@@ -11,17 +11,17 @@ LOG=$RETRO_RUN/virtualbox.log
 export VBOX_USER_HOME=$VB/config
 export LC_ALL=en_US.UTF-8
 
-# Debug boot (retro.debug): shell instead of the menu
+# Ladicí start (retro.debug): shell místo menu
 if [ -f /overlay/rw/debug ]; then
     echo "Retro86 debug - 'retro-launcher' starts the menu, 'exit' restarts."
     exec /bin/sh -l
 fi
 
 mkdir -p /data/log
-# Linear colour table for the Intel GMA 3100 (nothing to do on the Radeon)
+# Lineární tabulka barev pro Intel GMA 3100 (na Radeonu není co dělat)
 retro-gamma >/data/log/gamma.log 2>&1
 
-# First start: where new machines go, no update checks
+# První start: kam patří nové stroje, bez kontroly aktualizací
 vbox_defaults() {
     [ -f "$VBOX_USER_HOME/VirtualBox.xml" ] && return
     echo "Preparing VirtualBox ..."
@@ -29,7 +29,7 @@ vbox_defaults() {
     VBoxManage setextradata global GUI/UpdateDate never >/dev/null 2>&1
 }
 
-# Machines copied in over the network: register them
+# Stroje nakopírované po síti: zaregistrovat
 register_vms() {
     for f in "$VMS"/*/*.vbox; do
         [ -f "$f" ] || continue
@@ -43,7 +43,7 @@ in_x() {
     clear
     xinit /etc/retro/xsession "$@" -- /usr/bin/Xorg :0 vt1 -keeptty -nolisten tcp >"$LOG" 2>&1
     rc=$?
-    # Diagnostics, readable over Samba/FTP: \\<IP>\data\log
+    # Diagnostika, čitelná přes Sambu/FTP: \\<IP>\data\log
     cp "$LOG" /data/log/virtualbox.log
     cp /var/log/Xorg.0.log /data/log/ 2>/dev/null
     dmesg | grep -iE 'drm|i915|radeon|vbox' >/data/log/graphics.log
@@ -109,7 +109,7 @@ show_menu() {
     esac
 }
 
-# Autostart only once per boot (not after VirtualBox exits)
+# Autostart jen jednou za start systému (ne po ukončení VirtualBoxu)
 if [ -n "$AUTOSTART" ] && [ ! -f "$RETRO_RUN/autostarted" ]; then
     touch "$RETRO_RUN/autostarted"
     clear

@@ -1,274 +1,274 @@
 # Retro86
 
-A minimal bootable image for **86Box** and **DOSBox Staging**, in the style of Batocera.
-Target hardware: **Dell OptiPlex 330 / 360 / 780** (Core 2, Intel GMA 3100/4500, BIOS).
-Write it to a USB stick or SSD, boot it, and the 86Box VM manager comes up.
+Minimální startovací image pro **86Box** a **DOSBox Staging** ve stylu Batocery.
+Cílový hardware: **Dell OptiPlex 330 / 360 / 780** (Core 2, Intel GMA 3100/4500, BIOS).
+Zapíšete ho na USB disk nebo SSD, spustíte a objeví se menu, ze kterého se otevře správce strojů 86Boxu.
 
-- **Buildroot 2026.02.3 (LTS)**: BusyBox init, eudev, Linux 6.19, Mesa (i915/crocus), ALSA
-- **86Box v6.0 with the full Qt6 GUI** (VM manager, all settings) in the **cage** kiosk compositor (Wayland)
-- **DOSBox Staging v0.83.1** (SDL2 directly on KMS/DRM), MT-32 and FluidSynth
-- **Network**: DHCP, **Samba** `\\<IP>\data` (in-kernel ksmbd), **FTP** (busybox ftpd), **SSH** (Dropbear)
-- No X server, systemd, LLVM, or desktop
+- **Buildroot 2026.02.3 (LTS)**: init z BusyBoxu, eudev, Linux 6.19, Mesa, ALSA
+- **86Box v6.0 s úplným rozhraním Qt6** (správce strojů, všechna nastavení) v kioskovém kompozitoru **cage** (Wayland)
+- **DOSBox Staging v0.83.1** (SDL2 přímo na KMS/DRM), MT-32 a FluidSynth
+- **Síť**: DHCP, **Samba** `\\<IP>\data` (ksmbd v jádře), **FTP** (busybox ftpd), **SSH** (Dropbear)
+- Bez X serveru, systemd, LLVM a desktopu
 
-## Disk layout
+## Rozvržení disku
 
-| Part | Contents | Mounted |
+| Oddíl | Obsah | Připojení |
 |---|---|---|
-| MBR + 1 MiB | GRUB for BIOS | – |
-| p1 FAT32 `RETRO_BOOT` (768 MB) | `boot/bzImage`, `boot/initrd.gz`, **`boot/rootfs.squashfs`**, `retro.conf`, GRUB, `EFI/` | `/boot` **read-only** |
-| p2 `RETRO_DATA` | `86box/roms`, `86box/vms/<name>`, `dosbox/<name>`, `config`, `home` | `/data` |
+| MBR + 1 MiB | GRUB pro BIOS | – |
+| p1 FAT32 `RETRO_BOOT` (768 MB) | `boot/bzImage`, `boot/initrd.gz`, **`boot/rootfs.squashfs`**, `retro.conf`, GRUB, `EFI/` | `/boot` **jen pro čtení** |
+| p2 `RETRO_DATA` | `86box/roms`, `86box/vms/<název>`, `dosbox/<název>`, `config`, `home` | `/data` |
 
-As in Batocera, `RETRO_DATA` is **formatted on first boot** across the rest of the disk. The filesystem
-is chosen in `retro.conf` **before the first boot** with `DATA_FS`:
+Stejně jako u Batocery se `RETRO_DATA` **naformátuje při prvním startu** na zbytek disku. Souborový systém
+se volí v `retro.conf` **ještě před prvním startem** pomocí `DATA_FS`:
 
-| `DATA_FS` | Pros | Cons |
+| `DATA_FS` | Výhody | Nevýhody |
 |---|---|---|
-| **`ext4`** (default) | most robust against power cuts (`data=journal` + fsck on boot) | Windows cannot read it (use Samba/FTP) |
-| `btrfs` | snapshots, checksums, consistent after a power cut | VM disk images fragment (copy-on-write), slower on a Core 2 |
-| `exfat` | readable directly in Windows | no journal: a power cut can damage files being written |
+| **`ext4`** (výchozí) | nejodolnější proti výpadku napájení (`data=journal` + fsck při startu) | Windows ho nepřečtou (použijte Sambu/FTP) |
+| `btrfs` | snapshoty, kontrolní součty, po výpadku konzistentní | disky virtuálních strojů se fragmentují (copy-on-write), na Core 2 pomalejší |
+| `exfat` | čitelný přímo ve Windows | bez žurnálu: výpadek může poškodit právě zapisované soubory |
 
-To change it later: delete partition 2 (e.g. with `wipefs -a`). On the next boot it is formatted again.
+Pozdější změna: smažte oddíl 2 (např. přes `wipefs -a`). Při dalším startu se znovu naformátuje.
 
-### Why it survives being switched off
+### Proč přežije tvrdé vypnutí
 
-1. The initramfs mounts `rootfs.squashfs` read-only and puts a **tmpfs overlay** on top. Changes to the
-   system exist only in RAM. **Nothing is ever written to RETRO_BOOT.**
-2. Only `/data` is written to (ext4 `data=journal`, `e2fsck -p` on every boot).
-3. The filesystem *inside* an emulated disk (FAT in DOS/Win9x) can still get damaged on power loss,
-   just like on a real PC. Protection: VHD differencing disks in 86Box, or backups over Samba.
+1. Initramfs připojí `rootfs.squashfs` jen pro čtení a navrch dá **overlay v tmpfs**. Změny systému
+   existují jen v RAM. **Na RETRO_BOOT se nikdy nic nezapisuje.**
+2. Zapisuje se jen do `/data` (ext4 `data=journal`, `e2fsck -p` při každém startu).
+3. Souborový systém *uvnitř* emulovaného disku (FAT v DOSu/Win9x) se při výpadku poškodit může,
+   stejně jako na skutečném PC. Ochrana: rozdílové disky VHD v 86Boxu nebo zálohy přes Sambu.
 
-## Network
+## Síť
 
-- DHCP runs in the background, so a missing cable does not delay boot. The IP address is shown in the menu.
-- **Samba:** `\\<IP>\data`, user **retro**, password from `retro.conf` (`PASSWORD`, default `retro`).
-  Windows 10/11 blocks guest access, so it needs a user account.
-- **FTP:** `ftp://<IP>`, same user, root of the server = `/data`.
-- **SSH:** `ssh root@<IP>` (or `retro`), same password, or public keys in `\\<IP>\data\ssh\authorized_keys`.
-  The host key is in the same directory, so it survives a restart. Copy files with `scp -O`.
-- Console: **Ctrl+Alt+F2**, user `root` or `retro`, same password.
-- Everything can be turned off in `retro.conf` (`NETWORK=off`, `SMB=no`, `FTP=no`, `SSH=no`).
-  FTP sends the password in plain text: fine on a home LAN only.
+- DHCP běží na pozadí, takže chybějící kabel start nezdrží. IP adresa je vidět v menu.
+- **Samba:** `\\<IP>\data`, uživatel **retro**, heslo z `retro.conf` (`PASSWORD`, výchozí `retro`).
+  Windows 10/11 blokují přístup hosta, proto je potřeba uživatelský účet.
+- **FTP:** `ftp://<IP>`, stejný uživatel, kořen serveru = `/data`.
+- **SSH:** `ssh root@<IP>` (nebo `retro`), stejné heslo, nebo veřejné klíče v `\\<IP>\data\ssh\authorized_keys`.
+  Klíč serveru je ve stejném adresáři, takže restart přežije. Soubory kopírujte přes `scp -O`.
+- Konzole: **Ctrl+Alt+F2**, uživatel `root` nebo `retro`, stejné heslo.
+- Všechno se dá vypnout v `retro.conf` (`NETWORK=off`, `SMB=no`, `FTP=no`, `SSH=no`).
+  FTP posílá heslo nešifrovaně: hodí se jen do domácí sítě.
 
-## Build (Windows + Docker Desktop)
+## Sestavení (Windows + Docker Desktop)
 
 ```powershell
 .\build.ps1
 ```
 
-The first build takes roughly 1.5–2.5 hours (toolchain, Qt6, Mesa, kernel; LLVM is not needed).
-Later builds take minutes thanks to ccache. The result is `images\retro86.img`. Write it with
-balenaEtcher or Rufus (DD mode).
+První sestavení trvá zhruba 1,5–2,5 hodiny (toolchain, Qt6, Mesa, jádro; LLVM není potřeba).
+Další díky ccache trvají minuty. Výsledkem je `images\retro86.img`. Zapište ho
+v balenaEtcheru nebo v Rufusu (režim DD).
 
-Buildroot, the build output, the download cache, and ccache all live in the Docker volume `retro86-work`.
+Buildroot, výstupy sestavení, stažené soubory i ccache jsou ve volume Dockeru `retro86-work`.
 
 ```powershell
-.\build.ps1 menuconfig          # choose packages
-.\build.ps1 savedefconfig       # save the choice back to external/configs/
-.\build.ps1 linux-menuconfig    # kernel (permanent changes go in board/retro86/linux.fragment)
-.\build.ps1 86box-dirclean      # rebuild one package from scratch
-.\build.ps1 shell               # shell inside the container (/work/output)
+.\build.ps1 menuconfig          # výběr balíčků
+.\build.ps1 savedefconfig       # uloží výběr zpět do external/configs/
+.\build.ps1 linux-menuconfig    # jádro (trvalé změny patří do board/retro86/linux.fragment)
+.\build.ps1 86box-dirclean      # sestaví jeden balíček úplně znovu
+.\build.ps1 shell               # shell v kontejneru (/work/output)
 ```
 
-### DOSBox-only image for Atom (Zotac ZBOX SD-ID12)
+### Image jen s DOSBoxem pro Atom (Zotac ZBOX SD-ID12)
 
 ```powershell
 .\build.ps1 -Profile dosbox-atom    # -> images\retro86-dosbox-atom.img
 ```
 
-Defconfig `external/configs/retro86_dosbox_atom_defconfig`, built into its own output directory
-(`/work/output-dosbox-atom`), so it does not disturb the 86Box image. The other commands take
-`-Profile` too (`.\build.ps1 -Profile dosbox-atom menuconfig`).
+Defconfig `external/configs/retro86_dosbox_atom_defconfig` se sestavuje do vlastního výstupního adresáře
+(`/work/output-dosbox-atom`), takže neovlivní image pro 86Box. `-Profile` přijímají i ostatní
+příkazy (`.\build.ps1 -Profile dosbox-atom menuconfig`).
 
-- **CPU:** `bonnell` (Atom D525 and other first-generation Atoms: SSSE3, no SSE4), 64-bit.
-- **Graphics:** Mesa with LLVM, so the hardware `i915` driver for the GMA 3150 is there, plus
-  `llvmpipe` as the software fallback (`GL_DRIVER=software` in `retro.conf`). LLVM makes the first
-  build about an hour longer.
-- **No** 86Box, Qt, cage or ROMs; the menu offers DOSBox only. Network, Samba and FTP stay.
-- DOSBox defaults to the SDL `texture` output (OpenGL ES 2): the `opengl` output with shaders
-  needs OpenGL 3.3, which GMA 3150 does not have.
+- **Procesor:** `bonnell` (Atom D525 a další Atomy první generace: SSSE3, bez SSE4), 64 bitů.
+- **Grafika:** Mesa s LLVM, takže obsahuje hardwarový ovladač `i915` pro GMA 3150 a
+  `llvmpipe` jako softwarovou náhradu (`GL_DRIVER=software` v `retro.conf`). LLVM prodlouží první
+  sestavení asi o hodinu.
+- **Bez** 86Boxu, Qt, cage a ROM; menu nabízí jen DOSBox. Síť, Samba a FTP zůstávají.
+- DOSBox má jako výchozí výstup SDL `texture` (OpenGL ES 2): výstup `opengl` se shadery
+  potřebuje OpenGL 3.3, které GMA 3150 nemá.
 
-### DOSBox 0.74-3 on the framebuffer (Atom, no Mesa)
+### DOSBox 0.74-3 na framebufferu (Atom, bez Mesy)
 
 ```powershell
 .\build.ps1 -Profile dosbox-atom-fb   # -> images\retro86-dosbox-atom-fb.img
 ```
 
-The original DOSBox 0.74-3 on SDL 1.2, whose `fbcon` backend draws straight into `/dev/fb0`
-(i915 KMS framebuffer). No Mesa, LLVM or 3D driver at all, so the build is short and the GMA 3150
-3D core does not matter.
+Původní DOSBox 0.74-3 na SDL 1.2, jehož backend `fbcon` kreslí přímo do `/dev/fb0`
+(framebuffer i915 KMS). Vůbec nemá Mesu, LLVM ani 3D ovladač, takže sestavení je krátké a na 3D jádru
+GMA 3150 nezáleží.
 
-- The framebuffer cannot switch modes, so DOSBox uses `output=overlay` with
-  `fullresolution=desktop`: SDL scales the picture in software to the whole screen (4:3 kept).
-- The framebuffer mode comes from the kernel: `video=1024x768` in `boot/grub/grub.cfg` on
-  `RETRO_BOOT` (the monitor scales it up). A smaller mode means less CPU work per frame; remove it
-  for the native resolution.
-- DOSBox settings: `/data/home/.dosbox/dosbox-0.74-3.conf` (created on first start from
-  `/etc/retro/dosbox-0.74-3.conf`, `cycles=max`). A game's own `dosbox.conf` is layered on top.
-- Compared to Staging: no MT-32 emulation, older sound card emulation, but lighter.
+- Framebuffer neumí přepínat režimy, proto DOSBox používá `output=overlay` s
+  `fullresolution=desktop`: SDL obraz softwarově zvětší na celou obrazovku (zachová 4:3).
+- Režim framebufferu určuje jádro: `video=1024x768` v `boot/grub/grub.cfg` na
+  `RETRO_BOOT` (zbytek zvětší monitor). Menší režim znamená méně práce procesoru na snímek; odstraněním
+  se použije nativní rozlišení.
+- Nastavení DOSBoxu: `/data/home/.dosbox/dosbox-0.74-3.conf` (vytvoří se při prvním spuštění z
+  `/etc/retro/dosbox-0.74-3.conf`, `cycles=max`). Vlastní `dosbox.conf` hry ho doplňuje.
+- Proti Stagingu: bez emulace MT-32, starší emulace zvukových karet, ale méně náročný.
 
-### Macintosh and Sun emulators (separate image)
+### Emulátory Macintosh a Sun (samostatný image)
 
 ```powershell
 .\build.ps1 -Profile mac-sun    # -> images\retro86-mac-sun.img
 ```
 
-Basilisk II (68k Mac), SheepShaver (PowerPC Mac), Mini vMac (Macintosh Plus) and QEMU for 32-bit
-SPARC, on the same base as the other images (network, Samba, FTP, SSH, `/data`, menu). No 86Box or
-DOSBox. Built for Core 2.
+Basilisk II (Mac 68k), SheepShaver (Mac PowerPC), Mini vMac (Macintosh Plus) a QEMU pro 32bitový
+SPARC na stejném základu jako ostatní image (síť, Samba, FTP, SSH, `/data`, menu). Bez 86Boxu a
+DOSBoxu. Sestaveno pro Core 2.
 
-| Menu item | Put on `\\<IP>\data\` | Notes |
+| Položka menu | Kam nahrát v `\\<IP>\data\` | Poznámky |
 |---|---|---|
-| Mini vMac | `mac\minivmac\vMac.ROM`, `disk1.dsk` ... | 512x342 doubled to 1024x684 |
-| Basilisk II | `mac\basilisk2\ROM`, disks and CDs | JIT; settings in `prefs` |
-| SheepShaver | `mac\sheepshaver\ROM`, disks and CDs | JIT; settings in `prefs` |
-| Sun SPARC | `sparc\<name>\*.iso` | SPARCstation 5 with a 1024x768 TCX; settings in `machine.conf` |
+| Mini vMac | `mac\minivmac\vMac.ROM`, `disk1.dsk` ... | 512x342 zdvojnásobené na 1024x684 |
+| Basilisk II | `mac\basilisk2\ROM`, disky a CD | JIT; nastavení v `prefs` |
+| SheepShaver | `mac\sheepshaver\ROM`, disky a CD | JIT; nastavení v `prefs` |
+| Sun SPARC | `sparc\<název>\*.iso` | SPARCstation 5 s TCX 1024x768; nastavení v `machine.conf` |
 
-- **ROMs and operating systems are not part of this repository.** The Mac emulators do not start
-  without a ROM. Copy them over the network, or put them into the image as described below.
-- Sun: the disk has SCSI ID 3 and the CD ID 6. With OpenBIOS the CDs of Solaris 2.6, SunOS 4.1.4 and
-  NetBSD/sparc boot; Solaris 2.2 does not.
-- *Sun SPARC: create a machine* asks for a name and a disk size (qcow2). QEMU has no sound for SPARC.
-- **Ctrl+Alt+Backspace** asks the emulator to quit, a second press within 10 seconds ends it.
-- Mouse: accelerated by the SDL2 patch, `MOUSE_SPEED` in `retro.conf` sets how much (1 = off).
-- Picture: SDL2 draws straight into `/dev/fb0` (its `evdev` driver, extended by
-  `external/patches-mac-sun/sdl2`). Only this image uses that patch directory; DOSBox Staging in
-  `retro86.img` keeps the unmodified SDL2.
+- **ROM a operační systémy nejsou součástí tohoto repozitáře.** Emulátory Maců se bez ROM
+  nespustí. Nahrajte je po síti, nebo je vložte do image podle postupu níže.
+- Sun: disk má SCSI ID 3 a CD má ID 6. S OpenBIOSem startují CD Solarisu 2.6, SunOS 4.1.4 a
+  NetBSD/sparc; Solaris 2.2 ne.
+- *Sun SPARC: create a machine* se zeptá na název a velikost disku (qcow2). QEMU nemá pro SPARC zvuk.
+- **Ctrl+Alt+Backspace** požádá emulátor o ukončení, druhý stisk do 10 sekund ho ukončí.
+- Myš: zrychluje ji patch SDL2, `MOUSE_SPEED` v `retro.conf` určuje, jak moc (1 = vypnuto).
+- Obraz: SDL2 kreslí přímo do `/dev/fb0` (jeho ovladač `evdev` rozšířený v
+  `external/patches-mac-sun/sdl2`). Tento adresář patchů používá jen tento image; DOSBox Staging v
+  `retro86.img` má SDL2 beze změny.
 
-### Everything for Core 2
+### Všechno pro Core 2
 
 ```powershell
 .\build.ps1 -Profile core2    # -> images\retro86-core2.img
 ```
 
-The 86Box image plus the emulators of the `mac-sun` image, Hatari, SIMH and Hercules. Kernel, CPU
-and Buildroot are the same as in `full`, and both profiles share one build directory. ROMs and disks go over
-Samba or into `media/core2/` (see below).
+Image pro 86Box a k tomu emulátory z image `mac-sun`, Hatari, SIMH a Hercules. Jádro, procesor
+a Buildroot jsou stejné jako ve `full` a oba profily mají společný adresář sestavení. ROM a disky se nahrávají
+přes Sambu nebo do `media/core2/` (viz níže).
 
-| Emulator | Computers | Data |
+| Emulátor | Počítače | Data |
 |---|---|---|
-| Hatari 2.6.1 | Atari ST, STE, TT, Falcon | `atari\`: disks `*.st`, `*.msa`; optional TOS `tos.img` (default: the free EmuTOS), others in `tos\` to choose with F12; `hd\` = drive C:. F12 = settings |
-| SIMH 3.12 | PDP-1/7/8/10/11, VAX, Nova, Eclipse, IBM 1401, Altair 8800 | `simh\<name>\<simulator>.ini`, e.g. `pdp11.ini` |
-| Hercules 3.13 | IBM System/370 and later | `hercules\<name>\` with `*.cnf` there or in `conf\` (TK4-) |
+| Hatari 2.6.1 | Atari ST, STE, TT, Falcon | `atari\`: disky `*.st`, `*.msa`; volitelný TOS `tos.img` (výchozí: volně šiřitelný EmuTOS), další v `tos\` k výběru přes F12; `hd\` = disk C:. F12 = nastavení |
+| SIMH 3.12 | PDP-1/7/8/10/11, VAX, Nova, Eclipse, IBM 1401, Altair 8800 | `simh\<název>\<simulátor>.ini`, např. `pdp11.ini` |
+| Hercules 3.13 | IBM System/370 a novější | `hercules\<název>\` se souborem `*.cnf` tam nebo v `conf\` (TK4-) |
 
-- Hercules: the operator panel is on Ctrl+Alt+F3, a 3270 terminal (`c3270`) opens on the first console.
-  TK4- runs with the Hercules it brings along (`hercules/linux/64`), its scripts do not work with ours.
-- DOSBox draws through SDL2 straight into the framebuffer here. Over KMS/DRM with OpenGL computed by the
-  CPU, as in `full`, the screen stays black on the OptiPlex 330. `VIDEO_OUT=drm` switches back.
+- Hercules: panel operátora je na Ctrl+Alt+F3, terminál 3270 (`c3270`) se otevře na první konzoli.
+  TK4- běží s Herculesem, který si přináší (`hercules/linux/64`), s naším jeho skripty nefungují.
+- DOSBox zde kreslí přes SDL2 přímo do framebufferu. Přes KMS/DRM s OpenGL počítaným na
+  procesoru, jako ve `full`, zůstane obrazovka OptiPlexu 330 černá. `VIDEO_OUT=drm` to vrátí zpět.
 
-### ROMs and disks inside the image
+### ROM a disky uvnitř image
 
-Everything in `media/<profile>/` (for example `media/mac-sun/mac/basilisk2/ROM`) is built into the
-image as the contents of `/data`. The data partition is then ext4 regardless of `DATA_FS`, and the
-first boot only grows it to the whole disk. `media/` is in `.gitignore`; do not publish images built
-with files you may not distribute.
+Všechno z `media/<profil>/` (např. `media/mac-sun/mac/basilisk2/ROM`) se vloží do image
+jako obsah `/data`. Datový oddíl je pak ext4 bez ohledu na `DATA_FS` a první
+start ho jen zvětší na celý disk. `media/` je v `.gitignore`; image se soubory, které nesmíte
+šířit, nezveřejňujte.
 
-## Test in QEMU
+## Zkouška v QEMU
 
 ```powershell
 qemu-system-x86_64 -m 2G -cpu core2duo -drive file=images\retro86.img,format=raw -vga virtio -device intel-hda -device hda-duplex -nic user,hostfwd=tcp::2121-:21,hostfwd=tcp::4450-:445
 ```
 
-## Getting started
+## Začínáme
 
-1. Edit `retro.conf` on `RETRO_BOOT` if needed (it shows up in Windows as a disk). Mainly `DATA_FS`
-   and `PASSWORD`.
-2. Boot the OptiPlex from the stick or disk. On first boot the data partition is created.
-3. The ROM set ([86Box/roms](https://github.com/86Box/roms) v6.0) is part of the image (`/usr/share/86Box/roms`).
-   Extra or newer ROMs go over Samba to `\\<IP>\data\86box\roms\`.
-4. Create and configure a VM in the 86Box manager on the machine itself, or copy in a VM made on Windows
-   (a directory with `86box.cfg` and disk images) to `86box\vms\`.
-5. DOS games go to `dosbox\<name>\` (optionally with `dosbox.conf`). The menu item *DOSBox prompt* starts
-   DOSBox with the whole `dosbox\` directory as drive C:.
+1. Podle potřeby upravte `retro.conf` na `RETRO_BOOT` (ve Windows se zobrazí jako disk). Hlavně `DATA_FS`
+   a `PASSWORD`.
+2. Spusťte OptiPlex z USB disku nebo SSD. Při prvním startu se vytvoří datový oddíl.
+3. Sada ROM ([86Box/roms](https://github.com/86Box/roms) v6.0) je součástí image (`/usr/share/86Box/roms`).
+   Další nebo novější ROM patří přes Sambu do `\\<IP>\data\86box\roms\`.
+4. Stroj vytvořte a nastavte ve správci 86Boxu přímo na počítači, nebo nakopírujte stroj vytvořený ve Windows
+   (adresář s `86box.cfg` a image disků) do `86box\vms\`.
+5. Hry pro DOS patří do `dosbox\<název>\` (případně s `dosbox.conf`). Položka menu *DOSBox prompt* spustí
+   DOSBox s celým adresářem `dosbox\` jako diskem C:.
 
-`AUTOSTART` in `retro.conf`: empty = text menu (default), `86box` (manager), `86box:win98` (VM directly), `dosbox` (prompt), `dosbox:doom` (game).
+`AUTOSTART` v `retro.conf`: prázdné = textové menu (výchozí), `86box` (správce), `86box:win98` (rovnou stroj), `dosbox` (příkazový řádek), `dosbox:doom` (hra).
 
-### Resolution
+### Rozlišení
 
-`video=1024x768` in `boot/grub/grub.cfg` on `RETRO_BOOT` sets the mode of the menu, 86Box and DOSBox.
-Other old 4:3 modes: `800x600`, `640x480`. Without `video=` the monitor's native mode is used.
+`video=1024x768` v `boot/grub/grub.cfg` na `RETRO_BOOT` určuje režim menu, 86Boxu a DOSBoxu.
+Další staré režimy 4:3: `800x600`, `640x480`. Bez `video=` se použije nativní režim monitoru.
 
-### Graphics on the OptiPlex
+### Grafika na OptiPlexu
 
-86Box is shown through the console framebuffer (`VIDEO_OUT=fbdev` in `retro.conf`): cage composites in
-memory and copies the changes to `/dev/fb0` (`external/patches/cage/0002`). `VIDEO_OUT=drm`
-uses the graphics driver directly. After each run the logs are in
+86Box se zobrazuje přes framebuffer konzole (`VIDEO_OUT=fbdev` v `retro.conf`): cage skládá obraz v
+paměti a změny kopíruje do `/dev/fb0` (`external/patches/cage/0002`). `VIDEO_OUT=drm`
+používá přímo ovladač grafiky. Po každém běhu jsou logy v
 `\\<IP>\data\log\` (`86box.log`, `graphics.log`).
 
-**Garbled text, white instead of grey** (GMA 3100, OptiPlex 330): the hardware applies its colour table
-even though i915 has it switched off, and the table still holds the 16 VGA text colours with everything
-else white. `retro-gamma` (`external/package/retro-gamma`) loads a linear table before the menu starts;
-`log\gamma.log` has the table before and after.
+**Rozsypaný text, bílá místo šedé** (GMA 3100, OptiPlex 330): hardware používá svou tabulku barev,
+i když ji má i915 vypnutou, a v tabulce zůstává 16 barev textového režimu VGA a všechno ostatní
+bílé. `retro-gamma` (`external/package/retro-gamma`) nahraje před spuštěním menu lineární tabulku;
+v `log\gamma.log` je tabulka před a po.
 
-Mesa 26 needs LLVM for the Intel `i915` (GMA 3100) and `crocus` (GMA 4500) drivers, so the image
-ships no hardware GL driver for them (much shorter build, smaller image). cage therefore runs with
-`WLR_RENDERER=pixman` (software) by default, which is enough for the 86Box window because 86Box
-renders the emulated screen on the CPU anyway. To try hardware GL, add `BR2_PACKAGE_MESA3D_LLVM=y`
-together with the I915/CROCUS gallium drivers to the defconfig and clear `WLR_RENDERER`.
+Mesa 26 potřebuje pro ovladače Intel `i915` (GMA 3100) a `crocus` (GMA 4500) LLVM, proto pro ně image
+nemá hardwarový ovladač GL (mnohem kratší sestavení, menší image). cage proto standardně běží s
+`WLR_RENDERER=pixman` (softwarově), což pro okno 86Boxu stačí, protože 86Box
+stejně kreslí emulovanou obrazovku na procesoru. Pro vyzkoušení hardwarového GL přidejte do defconfigu
+`BR2_PACKAGE_MESA3D_LLVM=y` s ovladači gallium I915/CROCUS a vyprázdněte `WLR_RENDERER`.
 
-### Performance
+### Výkon
 
-A Core 2 at 2.5–3 GHz runs 286 to 486 machines comfortably in 86Box. A Pentium 75–100 with Win95 is
-about the ceiling. DOSBox Staging runs without trouble.
+Core 2 na 2,5–3 GHz zvládá v 86Boxu pohodlně stroje 286 až 486. Pentium 75–100 s Win95 je
+zhruba strop. DOSBox Staging běží bez potíží.
 
-## Updating
+## Aktualizace
 
-Copy a new `rootfs.squashfs` to `RETRO_BOOT/boot/`. Rename the old one to `rootfs.squashfs.old`:
-the GRUB menu (`timeout=3` in `boot/grub/grub.cfg`) has an entry to boot it.
+Nový `rootfs.squashfs` zkopírujte do `RETRO_BOOT/boot/`. Starý přejmenujte na `rootfs.squashfs.old`:
+menu GRUBu (`timeout=3` v `boot/grub/grub.cfg`) má položku, kterou se dá spustit.
 
-## Project layout
+## Uspořádání projektu
 
 ```
-build.ps1, build.sh               build in Docker
-docker/Dockerfile                 build environment (Debian trixie)
-scripts/br.sh                     wrapper around Buildroot inside the container
-BUILDROOT_VERSION                 pinned Buildroot version
-external/                         BR2_EXTERNAL tree
+build.ps1, build.sh               sestavení v Dockeru
+docker/Dockerfile                 sestavovací prostředí (Debian trixie)
+scripts/br.sh                     obsluha Buildrootu uvnitř kontejneru
+BUILDROOT_VERSION                 pevně daná verze Buildrootu
+external/                         strom BR2_EXTERNAL
   configs/retro86_x86_64_defconfig
   package/86box/                  86Box (CMake, Qt6, Wayland)
-  package/extra-cmake-modules/    KDE ECM (Wayland mouse capture in 86Box)
-  package/dosbox-staging/         DOSBox Staging (Meson, wraps downloaded by Buildroot)
-  package/asio/                   standalone Asio (header only, for DOSBox)
-  package/basilisk2/, sheepshaver/, minivmac/, retro-sdl2-fbdev/   Mac + Sun image
-  package/retro-gamma/            colour table fix for the Intel GMA
+  package/extra-cmake-modules/    KDE ECM (zachycení myši ve Waylandu pro 86Box)
+  package/dosbox-staging/         DOSBox Staging (CMake)
+  package/asio/                   samostatné Asio (jen hlavičky, pro DOSBox)
+  package/basilisk2/, sheepshaver/, minivmac/, retro-sdl2-fbdev/   image Mac + Sun
+  package/retro-gamma/            oprava tabulky barev pro Intel GMA
   board/retro86/
-    linux.fragment                kernel changes on top of x86_64_defconfig
+    linux.fragment                změny jádra proti x86_64_defconfig
     busybox.fragment              ftpd, tcpsvd, chpasswd
     initramfs/init                squashfs + overlay + switch_root
-    post-build.sh, post-image.sh  permissions, user retro, initramfs, image
-    genimage.cfg                  disk layout
-    grub-embed.cfg, grub.cfg      GRUB (built-in part + menu on RETRO_BOOT)
-    retro.conf                    user configuration
+    post-build.sh, post-image.sh  práva, uživatel retro, initramfs, image
+    genimage.cfg                  rozvržení disku
+    grub-embed.cfg, grub.cfg      GRUB (vestavěná část + menu na RETRO_BOOT)
+    retro.conf                    uživatelské nastavení
     rootfs-overlay/
-      etc/init.d/S20data          first boot: format; then fsck + mount /data
-      etc/init.d/S30audio         sound card, volume
-      etc/init.d/S40net           DHCP in the background
-      etc/init.d/S41retro-auth    password from retro.conf
+      etc/init.d/S20data          první start: formátování; pak fsck + připojení /data
+      etc/init.d/S30audio         zvuková karta, hlasitost
+      etc/init.d/S40net           DHCP na pozadí
+      etc/init.d/S41retro-auth    heslo z retro.conf
       etc/init.d/S50smb, S51ftp   Samba (ksmbd), FTP
-      etc/init.d/S52ssh           SSH (Dropbear), host key in /data/ssh
-      etc/ksmbd/ksmbd.conf        share definition
-      etc/retro/emulators.sh      menu actions of the Mac and Sun emulators
+      etc/init.d/S52ssh           SSH (Dropbear), klíč serveru v /data/ssh
+      etc/ksmbd/ksmbd.conf        definice sdílené složky
+      etc/retro/emulators.sh      položky menu pro emulátory Mac a Sun
       usr/bin/retro-launcher      autostart, menu, cage + 86Box, DOSBox
 ```
 
-## Tuning
+## Další úpravy
 
-- **A PCIe graphics card in the OptiPlex:** add `NOUVEAU` (NVIDIA), or `R600`/`RADEONSI` + `MESA3D_LLVM`
-  (AMD) to the defconfig.
-- **Checksums:** packages in `external/package` do not have `.hash` files yet. Buildroot only warns.
+- **Grafická karta PCIe v OptiPlexu:** přidejte do defconfigu `NOUVEAU` (NVIDIA), nebo `R600`/`RADEONSI` + `MESA3D_LLVM`
+  (AMD).
+- **Kontrolní součty:** většina balíčků v `external/package` zatím nemá soubory `.hash`. Buildroot jen varuje.
 
-## License
+## Licence
 
 Copyright (C) 2026 valecko
 
-The scripts, configuration and tools of this project are free software: you can redistribute them
-and/or modify them under the terms of the GNU General Public License as published by the Free Software
-Foundation, either version 2 of the License, or (at your option) any later version. They come without
-any warranty. See [LICENSE](LICENSE). SPDX: `GPL-2.0-or-later`.
+Skripty, konfigurace a nástroje tohoto projektu jsou svobodný software: můžete je šířit
+a upravovat podle podmínek GNU General Public License vydané Free Software
+Foundation, a to buď verze 2, nebo (podle vašeho uvážení) kterékoli pozdější verze. Jsou poskytovány
+bez jakékoli záruky. Viz [LICENSE](LICENSE). SPDX: `GPL-2.0-or-later`.
 
-- **Patches** (`external/patches*`, `external/package/*/*.patch`) are under the license of the software
-  they change.
-- **The software in the images** (Linux, 86Box, DOSBox and so on) keeps its own licenses. The
-  `legal-info` target (`.\build.ps1 legal-info`) collects them together with the sources.
-- **ROMs** are not part of this repository and are not covered by this license. The `full` image
-  downloads the 86Box ROM set during the build; it belongs to the original manufacturers, so do not
-  redistribute an image that contains it.
+- **Patche** (`external/patches*`, `external/package/*/*.patch`) mají licenci softwaru,
+  který mění.
+- **Software v image** (Linux, 86Box, DOSBox a další) má vlastní licence. Cíl
+  `legal-info` (`.\build.ps1 legal-info`) je shromáždí i se zdrojovými kódy.
+- **ROM** nejsou součástí tohoto repozitáře a tato licence se na ně nevztahuje. Image `full`
+  stahuje sadu ROM pro 86Box při sestavení; patří původním výrobcům, proto image,
+  který ji obsahuje, dál nešiřte.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Network: DHCP in the background, so boot does not wait for a cable or a lease.
+# Síť: DHCP na pozadí, takže start nečeká na kabel ani na přidělení adresy.
 . /etc/retro/lib.sh
 retro_load_conf
 
@@ -7,7 +7,7 @@ case "$1" in
     start)
         ip link set lo up
         [ "${NETWORK:-dhcp}" = off ] && exit 0
-        # Wait briefly for udev to load the NIC driver
+        # Chvíli počkat, než udev načte ovladač síťové karty
         i=0
         while [ ! -e /sys/class/net/eth0 ] && [ $i -lt 20 ]; do usleep 100000; i=$((i + 1)); done
         for ifc in /sys/class/net/*; do

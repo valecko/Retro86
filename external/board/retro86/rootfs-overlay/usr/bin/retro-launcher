@@ -1,9 +1,9 @@
 #!/bin/sh
-# Retro86 launcher on tty1: autostart or menu.
-#  - 86Box (Qt6) runs inside the cage kiosk compositor (Wayland)
-#  - DOSBox Staging runs via SDL2: on the framebuffer if this SDL2 can do it
-#    (patches-mac-sun/sdl2), otherwise directly on KMS/DRM
-# Menu text is ASCII only: the kernel console font has no accented glyphs.
+# Launcher Retro86 na tty1: autostart nebo menu.
+#  - 86Box (Qt6) běží v kioskovém kompozitoru cage (Wayland)
+#  - DOSBox Staging běží přes SDL2: na framebufferu, pokud to toto SDL2 umí
+#    (patches-mac-sun/sdl2), jinak přímo na KMS/DRM
+# Texty menu jsou jen v ASCII: font konzole jádra nemá znaky s diakritikou.
 . /etc/retro/lib.sh
 retro_load_conf
 retro_env
@@ -13,41 +13,41 @@ ROMS=/data/86box/roms
 DOS=/data/dosbox
 LOG=$RETRO_RUN/emulator.log
 
-# Debug boot (retro.debug): shell instead of the menu
+# Ladicí start (retro.debug): shell místo menu
 if [ -f /overlay/rw/debug ]; then
     echo "Retro86 debug - 'retro-launcher' starts the menu, 'exit' restarts."
     exec /bin/sh -l
 fi
 
-# Intel GMA 3100/3150 always uses its colour table, but i915 leaves the BIOS
-# one in it: 16 console colours, everything else white. Load a linear table.
+# Intel GMA 3100/3150 používá svou tabulku barev vždy, ale i915 v ní nechá tu
+# z BIOSu: 16 barev konzole, vše ostatní bílé. Nahrát lineární tabulku.
 fix_colours() {
     mkdir -p /data/log
     retro-gamma -d >/data/log/gamma.log 2>&1
 }
 fix_colours
 
-# Runs a Qt application full screen in cage
+# Spustí Qt aplikaci na celou obrazovku v cage
 in_cage() {
     export XDG_RUNTIME_DIR=/run/user/0
     mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
     export LIBSEAT_BACKEND=builtin
     export QT_QPA_PLATFORM=wayland
     export WLR_LIBINPUT_NO_DEVICES=1
-    # WLR_RENDERER=pixman in retro.conf = software rendering if GLES2 fails
+    # WLR_RENDERER=pixman v retro.conf = softwarové kreslení, když selže GLES2
     [ -n "$WLR_RENDERER" ] && export WLR_RENDERER
-    # Default: composite in memory and copy to the framebuffer the menu uses.
+    # Výchozí: skládat v paměti a kopírovat do framebufferu, který používá i menu.
     if [ "${VIDEO_OUT:-fbdev}" = fbdev ] && [ -c /dev/fb0 ]; then
         export CAGE_FBDEV=/dev/fb0 WLR_BACKENDS=headless,libinput
         export WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
     fi
-    # Same resolution as the console: video=WxH in boot/grub/grub.cfg
+    # Stejné rozlišení jako konzole: video=WxH v boot/grub/grub.cfg
     CAGE_MODE=$(sed -n 's/.*video=\([0-9]*x[0-9]*\).*/\1/p' /proc/cmdline)
     [ -n "$CAGE_MODE" ] && export CAGE_MODE
     clear
     LC_ALL=en_US.UTF-8 cage -d -D -s -- "$@" >"$LOG" 2>&1
     rc=$?
-    # Diagnostics, readable over Samba/FTP: \\<IP>\data\log
+    # Diagnostika, čitelná přes Sambu/FTP: \\<IP>\data\log
     mkdir -p /data/log
     cp "$LOG" /data/log/86box.log
     { cat /proc/cmdline; dmesg | grep -iE 'drm|i915|radeon|nouveau|fbcon|mtrr|PAT'
@@ -67,29 +67,29 @@ run_86box() {
     in_cage 86Box -F -P "$vm" -R "$ROMS"
 }
 
-# DOSBox flavour: Staging (SDL2) or the original 0.74-3 (SDL 1.2, framebuffer)
+# Varianta DOSBoxu: Staging (SDL2), nebo původní 0.74-3 (SDL 1.2, framebuffer)
 if [ -e /usr/lib/libSDL2-2.0.so.0 ]; then
     DOSBOX_CONF=$XDG_CONFIG_HOME/dosbox/dosbox-staging.conf
     DOSBOX_DEFAULTS=/etc/retro/dosbox-staging.conf
-    # Staging loads its primary config and then a dosbox.conf in the cwd
+    # Staging načte hlavní konfiguraci a potom dosbox.conf z aktuálního adresáře
     DOSBOX_GAME_CONF=
 else
     DOSBOX_CONF=$HOME/.dosbox/dosbox-0.74-3.conf
     DOSBOX_DEFAULTS=/etc/retro/dosbox-0.74-3.conf
-    # 0.74-3 would read a dosbox.conf in the cwd INSTEAD of the user config:
-    # -userconf loads ours first, -conf then layers the game's file on top
+    # 0.74-3 by četl dosbox.conf z aktuálního adresáře MÍSTO konfigurace uživatele:
+    # -userconf načte nejdřív tu uživatelovu, -conf ji pak doplní souborem hry
     DOSBOX_GAME_CONF="-userconf -conf dosbox.conf"
 fi
 
-# Default DOSBox settings, copied once; the user's copy on /data is then kept
+# Výchozí nastavení DOSBoxu, zkopíruje se jednou; uživatelova kopie na /data pak zůstává
 dosbox_defaults() {
     [ -f "$DOSBOX_CONF" ] && return
     mkdir -p "${DOSBOX_CONF%/*}"
     cp "$DOSBOX_DEFAULTS" "$DOSBOX_CONF"
 }
 
-# SDL2 that draws into /dev/fb0: no OpenGL, which gives a black screen on the
-# Intel GMA when it has to be computed by the CPU
+# SDL2, které kreslí do /dev/fb0: bez OpenGL, které na Intel GMA dává černou
+# obrazovku, když ho musí počítat procesor
 dosbox_video() {
     [ "${VIDEO_OUT:-fbdev}" = fbdev ] && [ -c /dev/fb0 ] || return
     grep -q SDL_FBDEV /usr/lib/libSDL2-2.0.so.0 2>/dev/null || return
@@ -106,7 +106,7 @@ run_dosbox() {
 }
 
 start_dosbox() {
-    # Without a game: DOSBox prompt, the whole /data/dosbox becomes C:
+    # Bez hry: příkazový řádek DOSBoxu, celý /data/dosbox se stane C:
     if [ -z "$1" ]; then
         clear
         mkdir -p "$DOS"
@@ -116,8 +116,8 @@ start_dosbox() {
     dir="$DOS/$1"
     [ -d "$dir" ] || { dialog --msgbox "Game '$1' not found in $DOS" 6 60; return 1; }
     clear
-    # A dosbox.conf in the game directory is loaded automatically
-    # (mount and autoexec belong there). Without one, the directory becomes C:.
+    # dosbox.conf v adresáři hry se načte sám
+    # (patří tam mount a autoexec). Bez něj se adresář stane diskem C:.
     if [ -f "$dir/dosbox.conf" ]; then
         # shellcheck disable=SC2086
         (cd "$dir" && dosbox -fullscreen $DOSBOX_GAME_CONF) >"$LOG" 2>&1
@@ -126,14 +126,14 @@ start_dosbox() {
     fi
 }
 
-# Macintosh and Sun emulators (only in the images that have them)
+# Emulátory Macintosh a Sun (jen v image, které je mají)
 . /etc/retro/emulators.sh
-# Minicomputers, mainframes, Atari
+# Minipočítače, sálové počítače, Atari
 . /etc/retro/computers.sh
 
 has() { command -v "$1" >/dev/null; }
 
-# Their directories exist from the first start, so ROMs can be copied in
+# Jejich adresáře existují od prvního startu, aby do nich šlo nakopírovat ROM
 has BasiliskII && mkdir -p "$MAC/basilisk2" "$MAC/share"
 has SheepShaver && mkdir -p "$MAC/sheepshaver" "$MAC/share"
 has minivmac && mkdir -p "$MAC/minivmac"
@@ -180,7 +180,7 @@ ip_address() {
 
 show_menu() {
     set --
-    # The DOSBox-only image has no 86Box
+    # Image jen s DOSBoxem nemá 86Box
     if command -v 86Box >/dev/null; then
         set -- "86box" "86Box   VM manager (create, configure, run)"
         for d in "$VMS"/*/; do
@@ -255,7 +255,7 @@ show_menu() {
     esac
 }
 
-# Autostart only once per boot (not after the emulator exits)
+# Autostart jen jednou za start systému (ne po ukončení emulátoru)
 if [ -n "$AUTOSTART" ] && [ ! -f "$RETRO_RUN/autostarted" ]; then
     touch "$RETRO_RUN/autostarted"
     clear

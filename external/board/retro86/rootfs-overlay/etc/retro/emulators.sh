@@ -1,15 +1,15 @@
-# Macintosh and Sun emulators for retro-launcher (sourced). Each one is used
-# only when its program is in the image (images\retro86-mac-sun.img).
+# Emulátory Macintosh a Sun pro retro-launcher (načítá se přes source). Každý
+# se použije, jen když je jeho program v image (images\retro86-mac-sun.img).
 
 MAC=/data/mac
 SPARC=/data/sparc
 
-# Runs an SDL2 program straight on the console framebuffer, without a
-# compositor (SDL "evdev" driver + SDL_FBDEV, patches-mac-sun/sdl2).
-# Log: \\<IP>\data\log\<name>.log
+# Spustí program SDL2 přímo na framebufferu konzole, bez
+# kompozitoru (ovladač SDL "evdev" + SDL_FBDEV, patches-mac-sun/sdl2).
+# Log: \\<IP>\data\log\<název>.log
 on_fb() {
     name=$1; shift
-    # MOUSE_SPEED in retro.conf: 1 to 10, 1 = no acceleration
+    # MOUSE_SPEED v retro.conf: 1 až 10, 1 = bez zrychlení
     case "$MOUSE_SPEED" in
         [1-9]|[1-9].[0-9]|10) speed=$MOUSE_SPEED ;;
         *) speed=3 ;;
@@ -22,19 +22,19 @@ on_fb() {
         exec "$@"
     ) >"$LOG" 2>&1
     rc=$?
-    kbd_mode -u 2>/dev/null     # in case the program was killed
+    kbd_mode -u 2>/dev/null     # pro případ, že byl program násilně ukončen
     mkdir -p /data/log
     tail -c 100000 "$LOG" >"/data/log/$name.log"
-    # 143 = ended with Ctrl+Alt+Backspace
+    # 143 = ukončeno přes Ctrl+Alt+Backspace
     if { [ $rc -ne 0 ] && [ $rc -ne 143 ]; } || grep -q '^ERROR' "$LOG"; then
-        # sound warnings of a slow PC would hide the reason
+        # varování o zvuku na pomalém PC by zakryla příčinu
         grep -v '^ALSA lib' "$LOG" | tail -n 12 >"$RETRO_RUN/error"
         dialog --title " $name ended with an error " --textbox "$RETRO_RUN/error" 18 76
     fi
     return $rc
 }
 
-# First file in directory $1 matching one of the other arguments (any case)
+# První soubor v adresáři $1 odpovídající některému z dalších argumentů (na velikosti písmen nezáleží)
 first_file() {
     dir=$1; shift
     for pat in "$@"; do
@@ -48,17 +48,17 @@ need_rom() {
     dialog --msgbox "$1 needs a ROM image from a Macintosh.\n\nCopy it over the network as\n$2" 10 66
 }
 
-# Basilisk II and SheepShaver share their settings format and options.
-#   run_macemu NAME PROGRAM DIRECTORY
+# Basilisk II a SheepShaver mají společný formát nastavení i volby.
+#   run_macemu NÁZEV PROGRAM ADRESÁŘ
 run_macemu() {
     title=$1 prog=$2 id=$3 dir=$MAC/$3
     mkdir -p "$dir" "$MAC/share"
-    # Default settings, copied once; the user's copy is then kept
+    # Výchozí nastavení, zkopíruje se jednou; uživatelova kopie pak zůstává
     [ -f "$dir/prefs" ] || cp "/etc/retro/$3.prefs" "$dir/prefs"
     rom=$(first_file "$dir" 'ROM' '*.rom' '*rom*') || {
         need_rom "$title" "$dir/ROM"; return 1; }
     set -- --config "$dir/prefs" --rom "$rom"
-    # Disk images in the directory, unless the settings name their own
+    # Image disků v adresáři, pokud nastavení neuvádí vlastní
     if ! grep -qE '^(disk|cdrom) ' "$dir/prefs"; then
         if ! first_file "$dir" '*.dsk' '*.img' '*.hfv' '*.hda' '*.image' >/dev/null; then
             dialog --yesno "There is no disk image in\n$dir\n\nCreate an empty 500 MB disk (hd.hfv)?" 9 60 \
@@ -76,7 +76,7 @@ run_macemu() {
     on_fb "$id" "$prog" "$@"
 }
 
-# Macintosh Plus: vMac.ROM, disks disk1.dsk, disk2.dsk ... are inserted at start
+# Macintosh Plus: vMac.ROM, disky disk1.dsk, disk2.dsk ... se vloží při startu
 run_minivmac() {
     dir=$MAC/minivmac
     mkdir -p "$dir"
@@ -85,8 +85,8 @@ run_minivmac() {
     on_fb minivmac minivmac -r "$rom" -d "$dir"
 }
 
-# SPARC machine: /data/sparc/<name>/ with disk.qcow2 (or *.img), an optional
-# CD image *.iso and optional settings in machine.conf
+# Stroj SPARC: /data/sparc/<název>/ s disk.qcow2 (nebo *.img), případně
+# s image CD *.iso a nastavením v machine.conf
 run_sparc() {
     dir=$SPARC/$1
     [ -d "$dir" ] || { dialog --msgbox "Machine '$1' not found in $SPARC" 6 60; return 1; }
@@ -96,8 +96,8 @@ run_sparc() {
             | sed -n "s/^\([A-Z]*\)=\"\{0,1\}\([^\"']*\)\"\{0,1\}\$/\1='\2'/p" >"$RETRO_RUN/machine.conf"
         . "$RETRO_RUN/machine.conf"
     fi
-    # Disk = SCSI ID 3, CD = ID 6 with 512-byte blocks, as in a real Sun:
-    # the SunOS 4 installer finds them only there
+    # Disk = SCSI ID 3, CD = ID 6 s bloky 512 bajtů, jako ve skutečném Sunu:
+    # instalátor SunOS 4 je najde jen tam
     boot=c
     set -- -M "$MACHINE" -m "$MEM" -vga "$VIDEO" -g 1024x768x8 -nic user \
            -display sdl -full-screen
@@ -115,7 +115,7 @@ run_sparc() {
     on_fb sparc qemu-system-sparc "$@" -boot "$boot" $ARGS
 }
 
-# Asks for a name and a disk size and creates the machine's directory
+# Zeptá se na název a velikost disku a vytvoří adresář stroje
 new_sparc() {
     dialog --inputbox "Name of the new SPARC machine\n(letters, digits, - and _):" 10 50 2>"$RETRO_RUN/name" || return 0
     name=$(cat "$RETRO_RUN/name")

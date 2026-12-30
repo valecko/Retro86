@@ -1,6 +1,6 @@
 /*
- * VBoxRT.so is linked against glibc's old libcrypt.so.1; Buildroot has only
- * libcrypt.so.2 (libxcrypt without the obsolete API). Pass crypt() on to it.
+ * VBoxRT.so je slinkovaná se starou libcrypt.so.1 z glibc; Buildroot má jen
+ * libcrypt.so.2 (libxcrypt bez zastaralého API). Volání crypt() jí předat.
  */
 #include <dlfcn.h>
 #include <stddef.h>

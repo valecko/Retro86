@@ -13,7 +13,7 @@ VIRTUALBOX_BIN_DEPENDENCIES = linux libxcrypt
 VIRTUALBOX_BIN_DIR_TARGET = $(TARGET_DIR)/opt/VirtualBox
 VIRTUALBOX_BIN_MODULES = vboxdrv vboxnetflt vboxnetadp
 
-# Not needed on the target: other front ends, SDK, manuals, module source
+# V cílovém systému není potřeba: další rozhraní, SDK, příručky, zdrojové kódy modulů
 VIRTUALBOX_BIN_REMOVE = \
 	UserManual.pdf VirtualBox.chm sdk src dtrace vboxwebsrv webtest \
 	VBoxPython*.so vboxshell.py VBoxSDL VBoxSDL.so VBoxAutostart \

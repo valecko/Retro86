@@ -28,3 +28,22 @@ funkce `on_fb` zopakovat oba testy.
 | Basilisk II | asi 570 bodů | asi 100 bodů |
 | SheepShaver | asi 600 bodů | asi 100 bodů |
 | Mini vMac | až k pravému okraji (přes 1000 bodů), svisle asi 270 | asi 100 bodů |
+
+## Emulátory se SDL bez QEMU: `tests/retro86/sdl-native.sh`
+
+- Účel: pustí emulátor ze sestaveného systému přímo v kontejneru a uloží snímek jeho okna. Rychlejší než
+  QEMU bez KVM, ale neověří framebuffer, klávesy, zvuk ani menu. Spuštění je v hlavičce.
+- Kde: kontejner `retro86-net`, systém z `/work/output/target`. Kopírování disků z Windows trvá podle
+  zátěže počítače i několik minut.
+- 2026-12-30, upravený skript: Basilisk II **OK**, plocha Systemu 7.5.5 za 45 s.
+- 2026-12-29, jeho předchozí verze: Mini vMac **OK**, Hatari s EmuTOS **OK**; start jádra z CD
+  Solaris 2.6, SunOS 4.1.4 a NetBSD **OK** (instalace se nezkoušely).
+- Opakovat po změně verze SDL2 nebo některého z těchto emulátorů a po výměně ROM či disků.
+
+## Disky počítačů 86Boxu: `tests/retro86/86box-disks.sh`
+
+- Účel: počítače `dos622` a `win95` z `media/core2` nastartují DOS z diskety, zapíšou na C: a najdou
+  na D: instalaci Windows. Pracuje s kopiemi. Spuštění je v hlavičce.
+- Kde: kontejner `retro86-net`, 86Box bez obrazovky.
+- 2026-12-30: `dos622` **OK**, `win95` **OK**. Vlastní instalace DOSu a Windows se nezkoušely.
+- Opakovat po změně `media/core2/86box/` nebo verze 86Boxu.
